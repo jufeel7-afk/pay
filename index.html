@@ -979,6 +979,20 @@
         </div>
       </div>
 
+      <div id="lateMinRow" style="display:none; margin-bottom:10px;">
+        <div class="field">
+          <label for="lateMins">지각 시간 (분)</label>
+          <input id="lateMins" class="mono" type="number" min="1" step="1" value="10" />
+        </div>
+        <div class="tax-pills" id="lateQuickPills" style="margin-top:6px;">
+          <button type="button" class="tax-pill" data-mins="10">10분</button>
+          <button type="button" class="tax-pill" data-mins="15">15분</button>
+          <button type="button" class="tax-pill" data-mins="20">20분</button>
+          <button type="button" class="tax-pill" data-mins="30">30분</button>
+          <button type="button" class="tax-pill" data-mins="60">60분</button>
+        </div>
+      </div>
+
       <div class="row-2">
         <div class="field">
           <label for="workDate">날짜</label>
@@ -986,7 +1000,7 @@
         </div>
         <div class="field">
           <label for="workHours">시간 (h)</label>
-          <input id="workHours" class="mono" type="number" step="0.5" min="0.5" max="24" value="2" />
+          <input id="workHours" class="mono" type="number" step="any" min="0.01" max="24" value="2" />
         </div>
       </div>
 
@@ -1376,7 +1390,21 @@
       const showNightOpt = selectedType === "overtime" || selectedType === "holiday";
       document.getElementById("nightWrap").style.display = showNightOpt ? "flex" : "none";
       document.getElementById("earlyTimeRow").style.display = selectedType === "early" ? "grid" : "none";
+      document.getElementById("lateMinRow").style.display = selectedType === "late" ? "block" : "none";
     }
+
+    function syncLateMinutes() {
+      const m = Math.max(1, Number(document.getElementById("lateMins").value) || 0);
+      document.getElementById("workHours").value = String(Math.round((m / 60) * 1000) / 1000);
+      renderPreview();
+    }
+    document.getElementById("lateMins").addEventListener("input", syncLateMinutes);
+    document.querySelectorAll("#lateQuickPills .tax-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("lateMins").value = btn.dataset.mins;
+        syncLateMinutes();
+      });
+    });
 
     function render() {
       const fixed = FIXED_BASE + (manGeun ? MAN_GEUN : 0);
@@ -1522,6 +1550,7 @@
         document.querySelectorAll("#typeSeg button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         if (selectedType === "early") syncEarlyHours();
+        if (selectedType === "late") syncLateMinutes();
         renderPreview();
       });
     });
