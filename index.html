@@ -65,6 +65,22 @@
     body.is-wv .wrap {
       padding-top: 46px;
     }
+    .ptr-indicator {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -100%);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
 
     @media (min-width: 720px) {
       .wrap {
@@ -696,6 +712,7 @@
   </style>
 </head>
 <body>
+  <div class="ptr-indicator" id="ptrIndicator">↻ 놓으면 새로고침</div>
   <div class="wrap">
     <!-- Hero Summary -->
     <section class="hero span-2">
@@ -1572,6 +1589,66 @@
     if (/; wv\)/.test(navigator.userAgent)) {
       document.body.classList.add("is-wv");
     }
+
+    // 1. 당겨서 새로고침 (Pull-to-refresh)
+    let ptrStartY = 0;
+    let ptrPull = 0;
+    const ptrEl = document.getElementById("ptrIndicator");
+    window.addEventListener("touchstart", (e) => {
+      if (window.scrollY === 0 && e.touches.length === 1) {
+        ptrStartY = e.touches[0].clientY;
+        ptrPull = 0;
+      } else {
+        ptrStartY = 0;
+      }
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (!ptrStartY || window.scrollY > 0) return;
+      const dy = e.touches[0].clientY - ptrStartY;
+      if (dy > 20) {
+        ptrPull = dy;
+        const offset = Math.min(28, (dy - 20) * 0.4);
+        ptrEl.style.transform = `translate(-50%, ${offset}px)`;
+        ptrEl.textContent = dy > 95 ? "↻ 놓으면 최신 화면으로!" : "↓ 아래로 당겨서 새로고침";
+      }
+    }, { passive: true });
+    window.addEventListener("touchend", () => {
+      if (ptrPull > 95) {
+        if (location.protocol.startsWith("http")) {
+          location.replace(location.pathname + "?v=" + Date.now());
+        } else {
+          location.reload();
+        }
+      } else {
+        ptrEl.style.transform = "translate(-50%, -100%)";
+      }
+      ptrStartY = 0;
+      ptrPull = 0;
+    });
+
+    // 2. 앱 다시 열 때(포그라운드 복귀) 새 버전 있으면 자동 새로고침
+    let loadedVersionTag = "";
+    if (location.protocol.startsWith("http")) {
+      fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })
+        .then(r => r.text())
+        .then(t => { loadedVersionTag = String(t.length) + ":" + t.slice(-120); })
+        .catch(() => {});
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && loadedVersionTag) {
+          fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })
+            .then(r => r.text())
+            .then(t => {
+              const curTag = String(t.length) + ":" + t.slice(-120);
+              if (curTag !== loadedVersionTag) {
+                location.replace(location.pathname + "?v=" + Date.now());
+              }
+            })
+            .catch(() => {});
+        }
+      });
+    }
+
     autoSavePrevMonthIfPayday();
     render();
   </script>
