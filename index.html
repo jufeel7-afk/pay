@@ -1345,15 +1345,33 @@
       return { accrued, nextStr };
     }
 
+    const DEFAULT_HISTORY_2026 = [
+      { month: "2026-11", gross: 4232305, net: 3760895, tax: 471410, extra: 0, hours: 34, note: "연장 15.5h(전부 야간), 휴일 18.5h" },
+      { month: "2026-10", gross: 4026637, net: 3585637, tax: 441000, extra: 0, hours: 71.5, note: "연장 32h(야간 1h), 휴일 39.5h" },
+      { month: "2026-09", gross: 3683403, net: 3298253, tax: 385150, extra: 0, hours: 53.5, note: "연장 16h, 휴일 36.5h, 휴일연장 1h" },
+      { month: "2026-08", gross: 3851842, net: 3443602, tax: 408240, extra: 0, hours: 82, note: "연장 31h(야간 1h), 휴일 50h, 휴일연장 1h" },
+      { month: "2026-07", gross: 3464115, net: 3110535, tax: 353580, extra: 0, hours: 41, note: "연장 16h(야간 4h), 휴일 25h" }
+    ];
+
     function loadHistory() {
+      let arr = [];
       try {
         const raw = localStorage.getItem("pay_history_v1");
-        if (raw === null) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) arr = parsed;
+        }
+      } catch {}
+      const existing = new Set(arr.map(x => x.month));
+      let changed = false;
+      DEFAULT_HISTORY_2026.forEach(d => {
+        if (!existing.has(d.month)) { arr.push(d); changed = true; }
+      });
+      arr.sort((a, b) => b.month.localeCompare(a.month));
+      if (changed) {
+        try { localStorage.setItem("pay_history_v1", JSON.stringify(arr)); } catch {}
       }
+      return arr;
     }
 
     let logs = loadLogs();
@@ -2013,7 +2031,7 @@
               <span class="tag overtime mono">${item.month}</span>
               <span class="log-date">추가 ${item.hours}h</span>
             </div>
-            <div class="log-meta mono">세전 ${fmt(item.gross)} · 추가 +${fmt(item.extra)}</div>
+            <div class="log-meta mono">세전 ${fmt(item.gross)} · 세금 ${fmt(item.tax ?? Math.max(0, (item.gross || 0) - (item.net || 0)))}</div>
           </div>
           <div class="log-right">
             <span class="log-pay mono">${fmt(item.net)}</span>
@@ -2390,9 +2408,9 @@
       wrap.innerHTML = `
         <div style="font-size:12px; font-weight:700; margin-bottom:6px;">📊 월별 연간 비교 표</div>
         <table class="payslip-table mono">
-          <thead><tr><th>월</th><th>세전</th><th>세후</th><th>추가</th></tr></thead>
+          <thead><tr><th>월</th><th>세전</th><th>세후</th><th>세금</th><th>추가</th></tr></thead>
           <tbody>
-            ${rows.map(h => `<tr><td>${h.month}</td><td>${fmt(h.gross)}</td><td style="font-weight:700;">${fmt(h.net)}</td><td>+${fmt(h.extra || 0)}</td></tr>`).join("")}
+            ${rows.map(h => `<tr><td>${h.month.slice(2)}</td><td>${Math.round(h.gross/10000)}만</td><td style="font-weight:700;">${Math.round(h.net/10000)}만</td><td>${Math.round((h.tax ?? (h.gross - h.net))/10000)}만</td><td>${h.hours || 0}h</td></tr>`).join("")}
           </tbody>
         </table>
       `;
