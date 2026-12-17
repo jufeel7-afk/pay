@@ -186,6 +186,64 @@
     .sub-item { min-width: 0; }
     .sub-k { font-size: 11px; color: var(--ink-muted); }
     .sub-v { font-size: 14px; font-weight: 700; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ratio-wrap { margin-top: 12px; }
+    .ratio-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-2);
+      gap: 2px;
+    }
+    .ratio-seg { height: 100%; transition: width 0.2s ease; }
+    .ratio-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 5px;
+    }
+    .hist-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 110px;
+      padding: 10px 8px 4px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .hist-bar-col {
+      flex: 1;
+      min-width: 42px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .hist-bar-val {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .hist-bar-fill {
+      width: 100%;
+      max-width: 28px;
+      border-radius: 6px 6px 2px 2px;
+      background: var(--accent);
+      min-height: 8px;
+      transition: height 0.2s ease;
+    }
+    .hist-bar-fill.cur { background: var(--night); }
+    .hist-bar-lbl {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
 
     /* Cards */
     .card {
@@ -794,6 +852,18 @@
           <div class="sub-v mono" id="totalHours">4.0h</div>
         </div>
       </div>
+      <div class="ratio-wrap">
+        <div class="ratio-bar">
+          <div class="ratio-seg" id="ratioBase" style="background:var(--night); width:55%;"></div>
+          <div class="ratio-seg" id="ratioAllow" style="background:var(--accent); width:43%;"></div>
+          <div class="ratio-seg" id="ratioExtra" style="background:var(--holiday); width:2%;"></div>
+        </div>
+        <div class="ratio-legend mono" id="ratioLegend">
+          <span>기본 55%</span>
+          <span>고정수당 43%</span>
+          <span>추가 2%</span>
+        </div>
+      </div>
     </section>
 
     <!-- Main Tabs -->
@@ -979,6 +1049,7 @@
           <strong class="mono" style="color:var(--accent); font-size:15px;" id="archiveAnnualEst">0원</strong>
         </div>
       </div>
+      <div class="hist-chart" id="histChart"></div>
       <div class="log-list" id="archiveList"></div>
     </section>
 
@@ -1247,6 +1318,19 @@
       document.getElementById("extraPay").textContent = fmtSigned(extra);
       document.getElementById("totalHours").textContent = (Math.round(hoursSum * 10) / 10) + "h";
       document.getElementById("fixedTotal").textContent = fmt(fixed);
+
+      const basePart = 1956880;
+      const allowPart = Math.max(0, fixed - basePart);
+      const extraPart = Math.max(0, extra);
+      const sumPart = Math.max(1, basePart + allowPart + extraPart);
+      const pBase = Math.round((basePart / sumPart) * 100);
+      const pExtra = Math.round((extraPart / sumPart) * 100);
+      const pAllow = Math.max(0, 100 - pBase - pExtra);
+      document.getElementById("ratioBase").style.width = pBase + "%";
+      document.getElementById("ratioAllow").style.width = pAllow + "%";
+      document.getElementById("ratioExtra").style.width = pExtra + "%";
+      document.getElementById("ratioLegend").innerHTML =
+        `<span>기본 ${pBase}%</span><span>고정수당 ${pAllow}%</span><span>추가 ${pExtra}%</span>`;
       document.getElementById("taxInfo").textContent = `(${effRate}% · -${fmt(deduction)})`;
 
       document.getElementById("manGeunToggle").checked = manGeun;
@@ -1602,6 +1686,36 @@
     function renderArchive() {
       const listEl = document.getElementById("archiveList");
       const sumWrap = document.getElementById("archiveSummary");
+      const chartEl = document.getElementById("histChart");
+
+      const now = new Date();
+      const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const fixed = FIXED_BASE + (manGeun ? MAN_GEUN : 0);
+      let extra = 0;
+      logs.forEach(item => { extra += calcEntryPay(item.type, item.hours, item.withNight, item.date); });
+      const curGross = fixed + extra;
+      const curNet = curGross - Math.round(Math.max(0, curGross - NON_TAXABLE) * getEffectiveRate(curGross));
+
+      const chartItems = historyLogs.slice(-5).map(h => ({
+        label: h.ym.slice(2).replace("-", "."),
+        net: h.net,
+        isCur: false
+      }));
+      if (!chartItems.some(c => c.label === curYm.slice(2).replace("-", "."))) {
+        chartItems.push({ label: curYm.slice(2).replace("-", ".") + "(중)", net: curNet, isCur: true });
+      }
+      const maxNet = Math.max(1, ...chartItems.map(c => c.net));
+      chartEl.innerHTML = chartItems.map(c => {
+        const hPct = Math.max(12, Math.round((c.net / maxNet) * 68));
+        return `
+          <div class="hist-bar-col">
+            <span class="hist-bar-val mono">${Math.round(c.net / 10000)}만</span>
+            <div class="hist-bar-fill ${c.isCur ? "cur" : ""}" style="height:${hPct}px;"></div>
+            <span class="hist-bar-lbl mono">${c.label}</span>
+          </div>
+        `;
+      }).join("");
+
       if (historyLogs.length === 0) {
         sumWrap.style.display = "none";
         listEl.innerHTML = '<div class="empty">아직 보관된 달이 없어요.<br>월급날 위 "이번 달 저장"을 누르면 월별로 쌓여요.</div>';
