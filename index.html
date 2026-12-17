@@ -901,6 +901,7 @@
       </div>
       <div class="hero-label">이번 달 예상 실수령액 (세후)</div>
       <div class="hero-amount mono" id="netPay">3,205,554원</div>
+      <div id="liveDayBadge" class="mono" style="margin-top:8px; font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:5px 10px; border-radius:10px; display:inline-block;">⏱️ 오늘 번 돈 계산 중</div>
       <div class="hero-sub">
         <div class="sub-item">
           <div class="sub-k">세전 총액</div>
@@ -953,11 +954,11 @@
           <div class="row-2">
             <div class="field">
               <label for="cIn">출근 시각</label>
-              <input id="cIn" class="mono" type="time" value="08:00" />
+              <input id="cIn" class="mono" type="time" value="11:00" />
             </div>
             <div class="field">
               <label for="cOut">퇴근 시각</label>
-              <input id="cOut" class="mono" type="time" value="20:00" />
+              <input id="cOut" class="mono" type="time" value="22:00" />
             </div>
           </div>
           <div class="row-2">
@@ -1002,7 +1003,7 @@
         </div>
         <div class="field">
           <label for="shiftEndAt">원래 퇴근 시각</label>
-          <input id="shiftEndAt" class="mono" type="time" value="18:00" />
+          <input id="shiftEndAt" class="mono" type="time" value="22:00" />
         </div>
       </div>
 
@@ -2268,6 +2269,35 @@
         render();
       });
     });
+
+    // 7. 실시간 오늘 일당 카운터 (11:00 ~ 22:00)
+    function updateLiveDayCounter() {
+      const el = document.getElementById("liveDayBadge");
+      if (!el) return;
+      const now = new Date();
+      const dow = now.getDay();
+      const ds = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      if (dow === 0 || dow === 6 || KR_HOLIDAYS[ds]) {
+        el.textContent = "⏱️ 오늘은 쉬는 날! (특근 시 별도 적립)";
+        return;
+      }
+      const startSec = 11 * 3600;
+      const endSec = 22 * 3600;
+      const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const daily = getDailyBaseForDate(ds);
+      if (curSec < startSec) {
+        el.textContent = "⏱️ 11:00 출근 대기 중";
+      } else if (curSec >= endSec) {
+        el.textContent = `⏱️ 오늘 퇴근! 일당 ${fmt(daily)} 달성`;
+      } else {
+        const ratio = (curSec - startSec) / (endSec - startSec);
+        const earned = Math.round(daily * ratio);
+        const pct = (ratio * 100).toFixed(1);
+        el.textContent = `⏱️ 오늘 번 돈 ${fmt(earned)} (${pct}%)`;
+      }
+    }
+    updateLiveDayCounter();
+    setInterval(updateLiveDayCounter, 1000);
 
     renderPaydayBadge();
     applyTheme();
