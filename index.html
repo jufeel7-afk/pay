@@ -473,6 +473,30 @@
       background: var(--surface-2);
       color: var(--ink-muted);
     }
+    .payslip-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .payslip-table th, .payslip-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .payslip-table th {
+      text-align: left;
+      color: var(--ink-muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      background: var(--surface-2);
+    }
+    .payslip-table td.num { text-align: right; font-weight: 700; }
+    .payslip-table tr.total-row td {
+      border-top: 2px solid var(--line);
+      border-bottom: none;
+      font-weight: 800;
+      font-size: 13.5px;
+      padding-top: 10px;
+    }
     .log-date { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
     .log-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
     .log-right {
@@ -1073,6 +1097,20 @@
       <div class="log-list" id="archiveList"></div>
     </section>
 
+    <!-- Payslip Sheet -->
+    <section class="card">
+      <h2 class="card-title">
+        📄 예상 급여명세서
+        <small id="payslipMonth">2026년 12월분</small>
+      </h2>
+      <table class="payslip-table">
+        <thead>
+          <tr><th>항목</th><th style="text-align:right;">금액</th></tr>
+        </thead>
+        <tbody id="payslipBody"></tbody>
+      </table>
+    </section>
+
     <!-- Raise Simulator -->
     <section class="card">
       <h2 class="card-title">
@@ -1356,6 +1394,32 @@
       document.getElementById("ratioExtra").style.width = pExtra + "%";
       document.getElementById("ratioLegend").innerHTML =
         `<span>기본 ${pBase}%</span><span>고정수당 ${pAllow}%</span><span>추가 ${pExtra}%</span>`;
+
+      // 3번: 회사 급여명세서 표 렌더링
+      const psBody = document.getElementById("payslipBody");
+      if (psBody) {
+        const rows = [
+          ["기본급", 1956880],
+          ...(FIXED_BASE > 2600000 ? [["고정 연장수당", 828573]] : []),
+          ["지게차 수당", 400000],
+          ["식대 (비과세)", 200000],
+          ...(manGeun ? [["만근수당", MAN_GEUN]] : []),
+          ...(extra !== 0 ? [[extra >= 0 ? "추가 연장·특근수당" : "조퇴·결근 공제", extra]] : []),
+          ["지급 총액 (세전)", gross],
+          ["예상 세금·4대보험", -tax],
+        ];
+        psBody.innerHTML = rows.map(([k, v]) => `
+          <tr>
+            <td>${k}</td>
+            <td class="num mono" style="color:${v < 0 ? 'var(--warn)' : 'inherit'}">${fmt(v)}</td>
+          </tr>
+        `).join("") + `
+          <tr class="total-row">
+            <td>차인지급액 (실수령)</td>
+            <td class="num mono" style="color:var(--accent);">${fmt(net)}</td>
+          </tr>
+        `;
+      }
       document.getElementById("taxInfo").textContent = `(${effRate}% · -${fmt(deduction)})`;
 
       document.getElementById("manGeunToggle").checked = manGeun;
