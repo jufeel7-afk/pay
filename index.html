@@ -1463,7 +1463,7 @@
           ...(manGeun ? [["만근수당", MAN_GEUN]] : []),
           ...(extra !== 0 ? [[extra >= 0 ? "추가 연장·특근수당" : "조퇴·결근 공제", extra]] : []),
           ["지급 총액 (세전)", gross],
-          ["예상 세금·4대보험", -tax],
+          ["예상 세금·4대보험", -deduction],
         ];
         psBody.innerHTML = rows.map(([k, v]) => `
           <tr>
