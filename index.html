@@ -975,6 +975,14 @@
         </div>
       </div>
 
+      <div class="tax-pills" id="oneTapPresets" style="margin-bottom:12px;">
+        <button type="button" class="tax-pill" data-ptype="night_overtime" data-phrs="1">⚡ 야간연장 1h</button>
+        <button type="button" class="tax-pill" data-ptype="night_overtime" data-phrs="2">⚡ 야간연장 2h</button>
+        <button type="button" class="tax-pill" data-ptype="overtime" data-phrs="1">⚡ 연장 1h</button>
+        <button type="button" class="tax-pill" data-ptype="holiday" data-phrs="4">⚡ 특근 4h</button>
+        <button type="button" class="tax-pill" data-ptype="holiday" data-phrs="8">⚡ 특근 8h</button>
+      </div>
+
       <div class="seg" id="typeSeg">
         <button type="button" class="active" data-type="overtime">연장근로 (1.5배)</button>
         <button type="button" data-type="night_overtime">야간연장 (2.0배)</button>
@@ -2244,6 +2252,21 @@
         });
       });
     })();
+
+    document.querySelectorAll("#oneTapPresets .tax-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const date = document.getElementById("workDate").value || "2026-12-17";
+        logs.unshift({
+          id: "log-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          date,
+          type: btn.dataset.ptype,
+          hours: Number(btn.dataset.phrs),
+          withNight: false
+        });
+        saveLogs();
+        render();
+      });
+    });
 
     renderPaydayBadge();
     applyTheme();
