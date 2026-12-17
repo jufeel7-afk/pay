@@ -462,6 +462,31 @@
       font-family: inherit;
     }
     .btn-ghost.danger { color: var(--warn); border-color: var(--warn-soft); background: var(--warn-soft); }
+    .commute-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .commute-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .commute-body {
+      margin-top: 10px;
+      display: none;
+    }
+    .commute-body.open { display: block; }
+    .commute-res {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 8px 0;
+      line-height: 1.5;
+    }
     .prompt-link {
       font-size: 12px;
       font-weight: 600;
@@ -752,6 +777,37 @@
         오늘 근무 기록하기
         <small>연장 1.5배 · 야간 0.5배</small>
       </h2>
+
+      <div class="commute-box">
+        <div class="commute-head" id="commuteToggle">
+          <span>⏱️ 출퇴근 시간으로 자동 계산하기</span>
+          <span id="commuteArrow" style="color:var(--accent); font-size:12px;">열기 ▾</span>
+        </div>
+        <div class="commute-body" id="commuteBody">
+          <div class="row-2">
+            <div class="field">
+              <label for="cIn">출근 시각</label>
+              <input id="cIn" class="mono" type="time" value="08:00" />
+            </div>
+            <div class="field">
+              <label for="cOut">퇴근 시각</label>
+              <input id="cOut" class="mono" type="time" value="20:00" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="cBreak">휴게시간 (분)</label>
+              <input id="cBreak" class="mono" type="number" min="0" step="15" value="60" />
+            </div>
+            <div class="field">
+              <label for="cBaseHrs">기본+고정연장 (h)</label>
+              <input id="cBaseHrs" class="mono" type="number" min="0" step="0.5" value="10" />
+            </div>
+          </div>
+          <div class="commute-res mono" id="commuteRes">실근무 11.0h · 추가연장 1.0h · 야간 0.0h</div>
+          <button type="button" class="btn-save-month" id="applyCommuteBtn" style="width:100%; padding:9px;">이 시간으로 아래 칸 채우기</button>
+        </div>
+      </div>
 
       <div class="seg" id="typeSeg">
         <button type="button" class="active" data-type="overtime">연장근로 (1.5배)</button>
@@ -1585,6 +1641,79 @@
       }, ...historyLogs];
       saveHistory();
     }
+
+    function calcCommute() {
+      const inStr = document.getElementById("cIn").value;
+      const outStr = document.getElementById("cOut").value;
+      const brkMin = Math.max(0, Number(document.getElementById("cBreak").value) || 0);
+      const baseHrs = Math.max(0, Number(document.getElementById("cBaseHrs").value) || 0);
+      if (!inStr || !outStr) return null;
+
+      const [ih, im] = inStr.split(":").map(Number);
+      const [oh, om] = outStr.split(":").map(Number);
+      const startMin = ih * 60 + im;
+      let endMin = oh * 60 + om;
+      if (endMin <= startMin) endMin += 24 * 60;
+
+      const stayMin = endMin - startMin;
+      const workMin = Math.max(0, stayMin - brkMin);
+      const workHrs = Math.round((workMin / 60) * 10) / 10;
+
+      // 야간(22:00~06:00 = 1320~1800 및 다음날 0~360) 겹치는 분 계산
+      let nightMin = 0;
+      const windows = [[0, 360], [1320, 1800], [2760, 3240]];
+      windows.forEach(([ws, we]) => {
+        const s = Math.max(startMin, ws);
+        const e = Math.min(endMin, we);
+        if (e > s) nightMin += (e - s);
+      });
+      const nightHrs = Math.round((nightMin / 60) * 10) / 10;
+      const diffHrs = Math.round((workHrs - baseHrs) * 10) / 10;
+
+      document.getElementById("commuteRes").textContent =
+        diffHrs >= 0
+          ? `실근무 ${workHrs}h · 추가연장 ${diffHrs}h · 야간 ${nightHrs}h`
+          : `실근무 ${workHrs}h · 조퇴 ${Math.abs(diffHrs)}h · 야간 ${nightHrs}h`;
+      return { workHrs, diffHrs, nightHrs };
+    }
+
+    document.getElementById("commuteToggle").addEventListener("click", () => {
+      const body = document.getElementById("commuteBody");
+      const open = body.classList.toggle("open");
+      document.getElementById("commuteArrow").textContent = open ? "접기 ▴" : "열기 ▾";
+      if (open) calcCommute();
+    });
+
+    ["cIn", "cOut", "cBreak", "cBaseHrs"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcCommute);
+    });
+
+    document.getElementById("applyCommuteBtn").addEventListener("click", () => {
+      const res = calcCommute();
+      if (!res) return;
+      let targetType = "overtime";
+      let targetHrs = Math.abs(res.diffHrs);
+      let withNight = false;
+
+      if (res.diffHrs < 0) {
+        targetType = "early";
+        document.getElementById("earlyLeaveAt").value = document.getElementById("cOut").value;
+      } else if (res.diffHrs === 0 && res.nightHrs > 0) {
+        targetType = "night";
+        targetHrs = res.nightHrs;
+      } else if (res.nightHrs > 0 && res.diffHrs > 0) {
+        targetType = "overtime";
+        withNight = true;
+      }
+
+      selectedType = targetType;
+      document.querySelectorAll("#typeSeg button").forEach(b => {
+        b.classList.toggle("active", b.dataset.type === targetType);
+      });
+      document.getElementById("workHours").value = targetHrs;
+      document.getElementById("withNight").checked = withNight;
+      renderPreview();
+    });
 
     if (/; wv\)/.test(navigator.userAgent)) {
       document.body.classList.add("is-wv");
