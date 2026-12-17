@@ -314,6 +314,7 @@
       line-height: 1.2;
     }
     .seg button.active[data-type="early"],
+    .seg button.active[data-type="late"],
     .seg button.active[data-type="absent"] {
       background: var(--warn-soft);
       border-color: var(--warn);
@@ -456,6 +457,7 @@
     .tag.night { background: var(--night-soft); color: var(--night); }
     .tag.holiday { background: var(--holiday-soft); color: var(--holiday); }
     .tag.early,
+    .tag.late,
     .tag.absent { background: var(--warn-soft); color: var(--warn); }
     .tag.leave,
     .tag.half { background: var(--accent-soft); color: var(--accent); }
@@ -960,6 +962,7 @@
         <button type="button" data-type="holiday">휴일특근</button>
         <button type="button" data-type="night">야간만 (0.5배)</button>
         <button type="button" data-type="early">조퇴 (시각 입력)</button>
+        <button type="button" data-type="late">지각 (시간 공제)</button>
         <button type="button" data-type="absent">결근 (일당 공제)</button>
         <button type="button" data-type="leave">연차 (1일)</button>
         <button type="button" data-type="half">반차 (0.5일)</button>
@@ -1184,7 +1187,10 @@
     const MAN_GEUN = 100000;
 
     const DEFAULT_LOGS = [
-      { id: "init-4h", date: "2026-12-17", type: "overtime", hours: 4, withNight: false, note: "12월 기존 연장" }
+      { id: "dec-11", date: "2026-12-11", type: "overtime", hours: 1, withNight: false },
+      { id: "dec-10", date: "2026-12-10", type: "overtime", hours: 1, withNight: false },
+      { id: "dec-09", date: "2026-12-09", type: "overtime", hours: 1, withNight: false },
+      { id: "dec-02", date: "2026-12-02", type: "overtime", hours: 1, withNight: false }
     ];
 
     function loadLogs() {
@@ -1192,6 +1198,14 @@
         const raw = localStorage.getItem("logs_v1");
         if (raw === null) return DEFAULT_LOGS.slice();
         const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && !localStorage.getItem("migrated_dec4_v1")) {
+          localStorage.setItem("migrated_dec4_v1", "1");
+          if (parsed.some(x => x.id === "init-4h")) {
+            const next = [...parsed.filter(x => x.id !== "init-4h"), ...DEFAULT_LOGS];
+            localStorage.setItem("logs_v1", JSON.stringify(next));
+            return next;
+          }
+        }
         return Array.isArray(parsed) ? parsed : DEFAULT_LOGS.slice();
       } catch {
         return DEFAULT_LOGS.slice();
@@ -1288,7 +1302,7 @@
 
     function calcEntryPay(type, hours, withNight, dateStr) {
       const h = Math.max(0, Number(hours) || 0);
-      if (type === "early") {
+      if (type === "early" || type === "late") {
         return -Math.round(h * BASE_RATE);
       }
       if (type === "absent") {
@@ -1327,6 +1341,7 @@
       if (type === "night_overtime") return "야간연장";
       if (type === "holiday") return "휴일특근";
       if (type === "early") return "조퇴";
+      if (type === "late") return "지각";
       if (type === "absent") return "결근";
       if (type === "leave") return "연차";
       if (type === "half") return "반차";
@@ -1721,7 +1736,7 @@
         if (!byDate[item.date]) byDate[item.date] = { pay: 0, hours: 0, tags: [] };
         byDate[item.date].pay += calcEntryPay(item.type, item.hours, item.withNight, item.date);
         byDate[item.date].hours += Number(item.hours) || 0;
-        if (item.type === "leave" || item.type === "half" || item.type === "absent") {
+        if (item.type === "leave" || item.type === "half" || item.type === "absent" || item.type === "late") {
           byDate[item.date].tags.push(typeLabel(item.type));
         }
       });
