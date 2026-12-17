@@ -1201,24 +1201,36 @@
     const MAN_GEUN = 100000;
 
     const DEFAULT_LOGS = [
-      { id: "dec-11", date: "2026-12-11", type: "overtime", hours: 1, withNight: false },
-      { id: "dec-10", date: "2026-12-10", type: "overtime", hours: 1, withNight: false },
-      { id: "dec-09", date: "2026-12-09", type: "overtime", hours: 1, withNight: false },
-      { id: "dec-02", date: "2026-12-02", type: "overtime", hours: 1, withNight: false }
+      { id: "dec-11", date: "2026-12-11", type: "night_overtime", hours: 1, withNight: false },
+      { id: "dec-10", date: "2026-12-10", type: "night_overtime", hours: 1, withNight: false },
+      { id: "dec-09", date: "2026-12-09", type: "night_overtime", hours: 1, withNight: false },
+      { id: "dec-02", date: "2026-12-02", type: "night_overtime", hours: 1, withNight: false }
     ];
 
     function loadLogs() {
       try {
         const raw = localStorage.getItem("logs_v1");
         if (raw === null) return DEFAULT_LOGS.slice();
-        const parsed = JSON.parse(raw);
+        let parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && !localStorage.getItem("migrated_dec4_v1")) {
           localStorage.setItem("migrated_dec4_v1", "1");
           if (parsed.some(x => x.id === "init-4h")) {
-            const next = [...parsed.filter(x => x.id !== "init-4h"), ...DEFAULT_LOGS];
-            localStorage.setItem("logs_v1", JSON.stringify(next));
-            return next;
+            parsed = [...parsed.filter(x => x.id !== "init-4h"), ...DEFAULT_LOGS];
+            localStorage.setItem("logs_v1", JSON.stringify(parsed));
           }
+        }
+        if (Array.isArray(parsed) && !localStorage.getItem("migrated_dec4_night_v1")) {
+          localStorage.setItem("migrated_dec4_night_v1", "1");
+          const decIds = new Set(["dec-11", "dec-10", "dec-09", "dec-02"]);
+          let changed = false;
+          parsed = parsed.map(x => {
+            if (decIds.has(x.id) && x.type === "overtime") {
+              changed = true;
+              return { ...x, type: "night_overtime" };
+            }
+            return x;
+          });
+          if (changed) localStorage.setItem("logs_v1", JSON.stringify(parsed));
         }
         return Array.isArray(parsed) ? parsed : DEFAULT_LOGS.slice();
       } catch {
