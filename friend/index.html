@@ -900,25 +900,23 @@
     .sakuna-pet {
       display: none;
       position: fixed;
-      right: 14px;
-      bottom: calc(16px + env(safe-area-inset-bottom));
+      right: 12px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
       z-index: 90;
       cursor: pointer;
       user-select: none;
       flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
+      align-items: center;
+      gap: 4px;
+      animation: sakunaPatrol 14s ease-in-out infinite;
     }
     :root[data-color="sakuna"] .sakuna-pet { display: flex; }
     .sakuna-pet-img {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      object-fit: cover;
-      object-position: 34% 22%;
-      border: 2.5px solid var(--accent);
-      box-shadow: 0 6px 18px rgba(236,72,153,0.32);
-      animation: sakunaFloat 2.4s ease-in-out infinite;
+      height: 88px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(236,72,153,0.28));
+      animation: sakunaHop 0.9s ease-in-out infinite;
     }
     .sakuna-pet-bubble {
       display: none;
@@ -933,9 +931,13 @@
       white-space: nowrap;
     }
     .sakuna-pet-bubble.show { display: block; }
-    @keyframes sakunaFloat {
+    @keyframes sakunaHop {
       0%, 100% { transform: translateY(0px) rotate(-2deg); }
       50% { transform: translateY(-7px) rotate(2deg); }
+    }
+    @keyframes sakunaPatrol {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-110px); }
     }
     :root[data-color="sakuna"] .hero {
       background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%);
@@ -1409,7 +1411,7 @@
 
   <div class="sakuna-pet" id="sakunaPet" title="눌러보세요!">
     <div class="sakuna-pet-bubble" id="sakunaPetBubble">오늘도 수고했어냥 🌸</div>
-    <img class="sakuna-pet-img" src="sakuna.jpg" alt="미니 사쿠나" />
+    <img class="sakuna-pet-img" src="sakuna-pet.png" alt="미니 사쿠나" />
   </div>
   <script>
     const BASE_RATE = 2656880 / 209; // 12,712.344498원 ((기본+지게차+식대+만근) ÷ 209h)
