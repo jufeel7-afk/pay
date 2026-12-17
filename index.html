@@ -1003,7 +1003,6 @@
         <button type="button" class="active" data-type="overtime">연장근로 (1.5배)</button>
         <button type="button" data-type="night_overtime">야간연장 (2.0배)</button>
         <button type="button" data-type="holiday">휴일특근</button>
-        <button type="button" data-type="night">야간만 (0.5배)</button>
         <button type="button" data-type="early">조퇴 (시각 입력)</button>
         <button type="button" data-type="late">지각 (시간 공제)</button>
         <button type="button" data-type="absent">결근 (일당 공제)</button>
@@ -1472,7 +1471,8 @@
       const prevEl = document.getElementById("entryPreview");
       prevEl.textContent = fmtSigned(pay);
       prevEl.style.color = pay < 0 ? "var(--warn)" : "var(--accent)";
-      const showNightOpt = selectedType === "overtime" || selectedType === "holiday";
+      const showNightOpt = selectedType === "holiday";
+      if (!showNightOpt) document.getElementById("withNight").checked = false;
       document.getElementById("nightWrap").style.display = showNightOpt ? "flex" : "none";
       document.getElementById("earlyTimeRow").style.display = selectedType === "early" ? "grid" : "none";
       document.getElementById("lateMinRow").style.display = selectedType === "late" ? "block" : "none";
