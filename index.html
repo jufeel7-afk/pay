@@ -457,6 +457,22 @@
     .tag.holiday { background: var(--holiday-soft); color: var(--holiday); }
     .tag.early,
     .tag.absent { background: var(--warn-soft); color: var(--warn); }
+    .tag.leave,
+    .tag.half { background: var(--accent-soft); color: var(--accent); }
+    .type-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .type-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink-muted);
+    }
     .log-date { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
     .log-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
     .log-right {
@@ -919,6 +935,8 @@
         <button type="button" data-type="night">야간만 (0.5배)</button>
         <button type="button" data-type="early">조퇴 (시각 입력)</button>
         <button type="button" data-type="absent">결근 (일당 공제)</button>
+        <button type="button" data-type="leave">연차 (1일)</button>
+        <button type="button" data-type="half">반차 (0.5일)</button>
       </div>
 
       <div class="row-2" id="earlyTimeRow" style="display:none;">
@@ -982,6 +1000,7 @@
           <div class="week-bar-fill" id="weekGaugeFill" style="width: 0%;"></div>
         </div>
       </div>
+      <div class="type-summary mono" id="typeSummary"></div>
       <div class="log-list" id="logList"></div>
     </section>
     </div>
@@ -1021,6 +1040,7 @@
           발생 6일 · 사용 4일<br>다음 발생 2027-01-16 (+1일)
         </div>
       </div>
+      <div id="severanceSub" style="font-size:12px; margin-bottom:10px; padding:8px 10px; border-radius:10px; background:var(--surface-2); color:var(--ink);"></div>
       <div class="leave-btns">
         <button type="button" class="leave-btn" id="useHalfBtn">반차 (-0.5일)</button>
         <button type="button" class="leave-btn" id="useFullBtn">연차 (-1일)</button>
@@ -1234,6 +1254,9 @@
       if (type === "absent") {
         return -getDailyBaseForDate(dateStr);
       }
+      if (type === "leave" || type === "half") {
+        return 0;
+      }
       let baseMult = 0;
       if (type === "overtime") {
         baseMult = h * 1.5;
@@ -1265,6 +1288,8 @@
       if (type === "holiday") return "휴일특근";
       if (type === "early") return "조퇴";
       if (type === "absent") return "결근";
+      if (type === "leave") return "연차";
+      if (type === "half") return "반차";
       return "야간";
     }
 
@@ -1344,6 +1369,20 @@
       document.getElementById("leaveMeta").innerHTML =
         `발생 ${leave.accrued}일 · 사용 ${String(leaveUsed).replace(/\.0$/, "")}일<br>${leave.nextStr}`;
 
+      const sevEl = document.getElementById("severanceSub");
+      if (sevEl) {
+        const joinDate = new Date(2026, 5, 16);
+        const nowD = new Date();
+        const todayD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+        const daysWorked = Math.max(0, Math.floor((todayD - joinDate) / (1000 * 60 * 60 * 24)) + 1);
+        const avgMonthly = FIXED_BASE + (manGeun ? MAN_GEUN : 0) + Math.max(0, extra);
+        const estYear = Math.round(avgMonthly);
+        const accruedSev = Math.round(avgMonthly * (daysWorked / 365));
+        sevEl.innerHTML = daysWorked >= 365
+          ? `💼 예상 퇴직금 (근속 ${daysWorked}일): <strong class="mono" style="color:var(--accent);">${fmt(accruedSev)}</strong>`
+          : `💼 퇴직금 누적 (근속 ${daysWorked}일 / 1년 채우면 약 ${fmt(estYear)}) → 현재 약 <strong class="mono" style="color:var(--accent);">${fmt(accruedSev)}</strong>`;
+      }
+
       renderCalendar();
       renderArchive();
       renderWeekGauge();
@@ -1351,6 +1390,23 @@
       document.getElementById("undoResetBtn").style.display = hasBackup ? "inline-block" : "none";
       const listEl = document.getElementById("logList");
       document.getElementById("logCount").textContent = logs.length + "건";
+      const sumByType = {};
+      logs.forEach(item => {
+        if (!sumByType[item.type]) sumByType[item.type] = { hrs: 0, cnt: 0 };
+        sumByType[item.type].hrs += Number(item.hours) || 0;
+        sumByType[item.type].cnt += 1;
+      });
+      const typeSumEl = document.getElementById("typeSummary");
+      if (typeSumEl) {
+        const chips = Object.entries(sumByType).map(([t, v]) => {
+          if (t === "leave" || t === "half" || t === "absent") {
+            return `<span class="type-chip">${typeLabel(t)} ${v.cnt}회</span>`;
+          }
+          return `<span class="type-chip">${typeLabel(t)} ${Math.round(v.hrs * 10) / 10}h</span>`;
+        });
+        typeSumEl.innerHTML = chips.join("");
+      }
+
       if (logs.length === 0) {
         listEl.innerHTML = '<div class="empty">아직 추가된 근무가 없어요.<br>왼쪽에서 오늘 연장·특근 시간을 입력해 보세요.</div>';
       } else {
@@ -1416,7 +1472,9 @@
 
     document.getElementById("addBtn").addEventListener("click", () => {
       const date = document.getElementById("workDate").value || "2026-12-17";
-      const hours = Number(document.getElementById("workHours").value);
+      const hours = (selectedType === "leave" || selectedType === "half" || selectedType === "absent")
+        ? (selectedType === "leave" ? 8 : selectedType === "half" ? 4 : 8)
+        : Number(document.getElementById("workHours").value);
       if (!hours || hours <= 0) return;
       const withNight = document.getElementById("withNight").checked;
       const leaveAt = selectedType === "early" ? document.getElementById("earlyLeaveAt").value : undefined;
@@ -1428,6 +1486,10 @@
         withNight,
         ...(leaveAt ? { leaveAt } : {})
       });
+      if (selectedType === "leave" || selectedType === "half") {
+        leaveUsed = Math.round((leaveUsed + (selectedType === "leave" ? 1 : 0.5)) * 10) / 10;
+        localStorage.setItem("leave_used_v1", String(leaveUsed));
+      }
       saveLogs();
       render();
     });
@@ -1582,9 +1644,12 @@
 
       const byDate = {};
       logs.forEach(item => {
-        if (!byDate[item.date]) byDate[item.date] = { pay: 0, hours: 0 };
-        byDate[item.date].pay += calcEntryPay(item.type, item.hours, item.withNight);
+        if (!byDate[item.date]) byDate[item.date] = { pay: 0, hours: 0, tags: [] };
+        byDate[item.date].pay += calcEntryPay(item.type, item.hours, item.withNight, item.date);
         byDate[item.date].hours += Number(item.hours) || 0;
+        if (item.type === "leave" || item.type === "half" || item.type === "absent") {
+          byDate[item.date].tags.push(typeLabel(item.type));
+        }
       });
 
       const dows = ["일", "월", "화", "수", "목", "금", "토"];
@@ -1613,6 +1678,7 @@
         const base = isWeekday ? dailyBase : 0;
         const info = byDate[ds];
         const extra = info ? info.pay : 0;
+        const leaveTag = info && info.tags.length ? info.tags[0] : "";
         const total = base + extra;
         const cls = [
           "cal-cell",
@@ -1625,6 +1691,7 @@
           <div class="${cls}" data-date="${ds}">
             <span class="${dayCls}">${day}</span>
             ${holName ? `<span class="cal-hol-name">${holName}</span>` : ""}
+            ${leaveTag ? `<span class="cal-hol-name" style="color:var(--accent);">${leaveTag}</span>` : ""}
             ${base > 0 ? `<span class="cal-base mono">${fmtMan(base)}</span>` : ""}
             ${extra !== 0 ? `<span class="cal-pay mono" style="color:${extra < 0 ? 'var(--warn)' : 'var(--accent)'}">${fmtShortWon(extra)}</span>` : ""}
             ${total > 0 ? `<span class="cal-sum mono">${fmtMan(total)}</span>` : ""}
