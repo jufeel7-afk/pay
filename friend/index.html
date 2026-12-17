@@ -974,7 +974,7 @@
         <img class="sakuna-avatar" src="sakuna.jpg" alt="사쿠나" />
         <div style="font-size:12.5px; line-height:1.45; color:var(--ink-muted);">
           <strong style="color:var(--accent); font-size:13.5px;">🎀 사쿠나 모드 ON</strong><br/>
-          오늘도 파이팅! 잔업 수당까지 야무지게 챙기자냥 🌸
+          ご主人様、今日もファイトだにゃん 🌸
         </div>
       </div>
       <div class="hero-label">이번 달 예상 실수령액 (세후)</div>
@@ -1409,8 +1409,8 @@
 
   </div>
 
-  <div class="sakuna-pet" id="sakunaPet" title="눌러보세요!">
-    <div class="sakuna-pet-bubble" id="sakunaPetBubble">오늘도 수고했어냥 🌸</div>
+  <div class="sakuna-pet" id="sakunaPet" title="タップしてね！">
+    <div class="sakuna-pet-bubble" id="sakunaPetBubble">ご主人様、今日もお疲れ様にゃん 🌸</div>
     <img class="sakuna-pet-img" src="sakuna-pet.png" alt="미니 사쿠나" />
   </div>
   <script>
@@ -2719,7 +2719,13 @@
       const pet = document.getElementById("sakunaPet");
       const bub = document.getElementById("sakunaPetBubble");
       if (!pet || !bub) return;
-      const lines = ["오늘도 수고했어냥 🌸", "화이팅! 💪", "잔업 수당 챙기자냥 ✨", "월급날까지 가보자고! 🎀", "잠깐 물 한 잔 마셔냥 💧"];
+      const lines = [
+        "ご主人様、今日もお疲れ様にゃん 🌸",
+        "今日もファイトだにゃん 💪",
+        "残業手当もしっかり稼ぐにゃ ✨",
+        "お給料日まであと少しだにゃん 🎀",
+        "お水もちゃんと飲んでにゃ 💧"
+      ];
       let idx = 0, timer = null;
       pet.addEventListener("click", () => {
         bub.textContent = lines[idx % lines.length];
