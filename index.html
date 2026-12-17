@@ -267,6 +267,25 @@
       font-weight: 500;
       color: var(--ink-muted);
     }
+    .card-title.collapsible {
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-title.collapsible::after {
+      content: " ▾";
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-left: 4px;
+    }
+    .card.is-collapsed .card-title.collapsible {
+      margin-bottom: 0;
+    }
+    .card.is-collapsed .card-title.collapsible::after {
+      content: " ▸";
+    }
+    .card.is-collapsed > :not(.card-title) {
+      display: none !important;
+    }
 
     /* Segmented Type Picker */
     .seg {
@@ -2206,6 +2225,25 @@
         document.getElementById("simAnnual").textContent = fmt(simMonthly * 12);
       });
     });
+
+    // 6. 모든 카드 제목 클릭 시 접기/펼치기 (상태 저장)
+    (function initCardCollapse() {
+      let collapsed = {};
+      try { collapsed = JSON.parse(localStorage.getItem("card_collapse_v1") || "{}"); } catch {}
+      document.querySelectorAll("section.card").forEach((card, idx) => {
+        const title = card.querySelector(".card-title");
+        if (!title) return;
+        const key = "c" + idx;
+        title.classList.add("collapsible");
+        if (collapsed[key]) card.classList.add("is-collapsed");
+        title.addEventListener("click", (e) => {
+          if (e.target.closest("button, a, input")) return;
+          const isNow = card.classList.toggle("is-collapsed");
+          collapsed[key] = isNow;
+          try { localStorage.setItem("card_collapse_v1", JSON.stringify(collapsed)); } catch {}
+        });
+      });
+    })();
 
     renderPaydayBadge();
     applyTheme();
