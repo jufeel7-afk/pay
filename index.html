@@ -2239,7 +2239,8 @@
       let collapsed = {};
       try { collapsed = JSON.parse(localStorage.getItem("card_collapse_v1") || "{}"); } catch {}
       document.querySelectorAll("section.card").forEach((card, idx) => {
-        const title = card.querySelector(".card-title");
+        if (card.querySelector(".cal-head")) return;
+        const title = card.querySelector(":scope > .card-title");
         if (!title) return;
         const key = "c" + idx;
         title.classList.add("collapsible");
