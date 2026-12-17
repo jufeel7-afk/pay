@@ -1159,6 +1159,10 @@
           <span style="color:var(--accent); font-weight:700;">평균 기준 연봉 환산 (×12)</span>
           <strong class="mono" style="color:var(--accent); font-size:15px;" id="archiveAnnualEst">0원</strong>
         </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px dashed var(--line);">
+          <span style="font-weight:700;">💰 입사 후 누적 총 수령액 <small style="font-weight:500; color:var(--ink-muted);">(이번 달 포함)</small></span>
+          <strong class="mono" style="color:var(--ink); font-size:15px;" id="sinceJoinTotalNet">0원</strong>
+        </div>
       </div>
       <div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
         <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🏦 실제 통장 입금액 대조</div>
@@ -1283,7 +1287,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v2.9 (2026-12-18)</strong><br/>
+            <strong style="color:var(--accent);">v3.0 (2026-12-18)</strong><br/>
+            • 💰 입사 후 지금까지 누적 총 수령액 카운터(저장 + 이번 달 예상) 추가!
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v2.9 (2026-12-18)</strong><br/>
             • 설정 탭에 컬러 테마(그린·네이비·퍼플·오렌지·올블랙) 추가<br/>
             • 상단 배지(오늘 번 돈·레벨·지난달 대비) 켜기/끄기 스위치<br/>
             • 근무·보관함 기록 JSON 백업 &amp; 복구 기능 추가
@@ -1669,6 +1677,7 @@
           : `💼 퇴직금 누적 (근속 ${daysWorked}일 / 1년 채우면 약 ${fmt(estYear)}) → 현재 약 <strong class="mono" style="color:var(--accent);">${fmt(accruedSev)}</strong>`;
       }
 
+      window.__lastEstNet = net;
       renderCalendar();
       renderArchive();
       renderAnnualTable();
@@ -2106,6 +2115,11 @@
       document.getElementById("archiveTotalGross").textContent = fmt(totalGross);
       document.getElementById("archiveTotalNet").textContent = fmt(totalNet);
       document.getElementById("archiveAnnualEst").textContent = fmt(annualEst);
+      const hasCur = historyLogs.some(h => h.month === curYm);
+      const curEstNet = Number(window.__lastEstNet || 0);
+      const sinceJoin = totalNet + (hasCur ? 0 : curEstNet);
+      const sjEl = document.getElementById("sinceJoinTotalNet");
+      if (sjEl) sjEl.textContent = fmt(sinceJoin);
 
       listEl.innerHTML = historyLogs.map(item => `
         <div class="log-item">
