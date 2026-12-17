@@ -1256,6 +1256,20 @@
     </div>
     <div class="tab-panel stack span-2" data-panel="settings">
       <section class="card">
+        <h2 class="card-title">⏰ 출퇴근 시간 설정 <small>상단 실시간 카운터 기준</small></h2>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:12px; color:var(--ink-muted); font-weight:600; display:block; margin-bottom:4px;">출근 시각</label>
+            <input type="time" id="shiftStartInput" value="11:00" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-size:14px;" />
+          </div>
+          <div>
+            <label style="font-size:12px; color:var(--ink-muted); font-weight:600; display:block; margin-bottom:4px;">퇴근 시각</label>
+            <input type="time" id="shiftEndInput" value="22:00" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-size:14px;" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
         <h2 class="card-title">🎨 컬러 테마 &amp; 배지 설정</h2>
         <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-weight:600;">강조 색상 / OLED 테마</div>
         <div class="tax-pills" id="colorThemePills" style="margin-bottom:14px;">
@@ -1287,7 +1301,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.0 (2026-12-18)</strong><br/>
+            <strong style="color:var(--accent);">v3.2 (2026-12-18)</strong><br/>
+            • ⏰ 설정 탭에서 상단 실시간 출퇴근 시간 직접 수정 가능 (배지 누르면 바로 이동!)
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.0 (2026-12-18)</strong><br/>
             • 💰 입사 후 지금까지 누적 총 수령액 카운터(저장 + 이번 달 예상) 추가!
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -2615,7 +2633,43 @@
       });
     })();
 
-    // 7. 실시간 오늘 일당 카운터 (11:00 ~ 22:00)
+    // 7. 실시간 오늘 일당 카운터 (사용자 설정 출퇴근 시간 반영)
+    function getWorkShift() {
+      try {
+        const s = JSON.parse(localStorage.getItem("work_shift_v1") || "{}");
+        if (s.start && s.end) return s;
+      } catch {}
+      return { start: "11:00", end: "22:00" };
+    }
+    (function initShiftInputs() {
+      const sInp = document.getElementById("shiftStartInput");
+      const eInp = document.getElementById("shiftEndInput");
+      const cur = getWorkShift();
+      if (sInp) {
+        sInp.value = cur.start;
+        sInp.addEventListener("change", () => {
+          const next = { start: sInp.value || "11:00", end: (eInp && eInp.value) || "22:00" };
+          localStorage.setItem("work_shift_v1", JSON.stringify(next));
+          updateLiveDayCounter();
+        });
+      }
+      if (eInp) {
+        eInp.value = cur.end;
+        eInp.addEventListener("change", () => {
+          const next = { start: (sInp && sInp.value) || "11:00", end: eInp.value || "22:00" };
+          localStorage.setItem("work_shift_v1", JSON.stringify(next));
+          updateLiveDayCounter();
+        });
+      }
+      const badge = document.getElementById("liveDayBadge");
+      if (badge) {
+        badge.style.cursor = "pointer";
+        badge.addEventListener("click", () => {
+          const btn = document.querySelector('.tab-btn[data-tab="settings"]');
+          if (btn) btn.click();
+        });
+      }
+    })();
     function updateLiveDayCounter() {
       const el = document.getElementById("liveDayBadge");
       if (!el) return;
@@ -2626,12 +2680,17 @@
         el.textContent = "⏱️ 오늘은 쉬는 날! (특근 시 별도 적립)";
         return;
       }
-      const startSec = 11 * 3600;
-      const endSec = 22 * 3600;
-      const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const shift = getWorkShift();
+      const [sh, sm] = shift.start.split(":").map(Number);
+      const [eh, em] = shift.end.split(":").map(Number);
+      const startSec = (sh || 0) * 3600 + (sm || 0) * 60;
+      let endSec = (eh || 0) * 3600 + (em || 0) * 60;
+      if (endSec <= startSec) endSec += 24 * 3600;
+      let curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      if (curSec < startSec && endSec > 24 * 3600 && curSec + 24 * 3600 < endSec) curSec += 24 * 3600;
       const daily = getDailyBaseForDate(ds);
       if (curSec < startSec) {
-        el.textContent = "⏱️ 11:00 출근 대기 중";
+        el.textContent = `⏱️ ${shift.start} 출근 대기 중`;
       } else if (curSec >= endSec) {
         el.textContent = `⏱️ 오늘 퇴근! 일당 ${fmt(daily)} 달성`;
       } else {
