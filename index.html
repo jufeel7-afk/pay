@@ -894,7 +894,7 @@
     <!-- Hero Summary -->
     <section class="hero span-2">
       <div class="hero-top">
-        <span class="badge">통상시급 <span class="mono">12,712원</span></span>
+        <span class="badge">통상시급 <span class="mono">12,712.34원</span></span>
         <div style="display:flex; align-items:center; gap:6px;">
           <span class="month-chip mono" id="paydayBadge" style="color:var(--accent);">월급날 D-23</span>
           <button type="button" class="theme-btn" id="helpToggleBtn" title="계산 공식 도움말">❓</button>
@@ -903,7 +903,7 @@
       </div>
       <div id="helpBox" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); font-size:12px; line-height:1.55; color:var(--ink-muted);">
         <strong style="color:var(--ink);">📖 계산 공식 요약</strong><br/>
-        • 통상시급: <span class="mono">12,712원</span> (월 소정근로 209h 기준)<br/>
+        • 통상시급: <span class="mono">12,712.34원</span> (2,656,880원 ÷ 209h)<br/>
         • 연장·휴일특근: <span class="mono">시급 × 1.5배</span> (야간 22~06시 포함 시 +0.5배)<br/>
         • 야간연장: <span class="mono">시급 × 2.0배</span> (연장 1.5 + 야간 0.5)<br/>
         • 조퇴·지각: <span class="mono">빠진 시간 × 1.0배 차감</span> · 결근: <span class="mono">평일 일당 차감</span><br/>
@@ -1988,8 +1988,8 @@
       const curDed = taxMode === "auto" ? calcAutoDeduction(curGross) : Math.round(curGross * (Number(taxMode) / 100));
       const curNet = curGross - curDed;
 
-      const chartItems = historyLogs.slice(-5).map(h => ({
-        label: h.ym.slice(2).replace("-", "."),
+      const chartItems = historyLogs.slice(0, 5).reverse().map(h => ({
+        label: String(h.month || h.ym || "").slice(2).replace("-", "."),
         net: h.net,
         isCur: false
       }));
