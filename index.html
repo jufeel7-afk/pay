@@ -1891,7 +1891,8 @@
       let extra = 0;
       logs.forEach(item => { extra += calcEntryPay(item.type, item.hours, item.withNight, item.date); });
       const curGross = fixed + extra;
-      const curNet = curGross - Math.round(Math.max(0, curGross - NON_TAXABLE) * getEffectiveRate(curGross));
+      const curDed = taxMode === "auto" ? calcAutoDeduction(curGross) : Math.round(curGross * (Number(taxMode) / 100));
+      const curNet = curGross - curDed;
 
       const chartItems = historyLogs.slice(-5).map(h => ({
         label: h.ym.slice(2).replace("-", "."),
