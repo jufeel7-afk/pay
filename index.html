@@ -896,6 +896,7 @@
         <span class="badge">통상시급 <span class="mono">12,712원</span></span>
         <div style="display:flex; align-items:center; gap:6px;">
           <span class="month-chip mono" id="paydayBadge" style="color:var(--accent);">월급날 D-23</span>
+          <button type="button" class="theme-btn" id="privacyToggleBtn" title="금액 가리기">👁️</button>
           <button type="button" class="theme-btn" id="themeToggleBtn" title="화면 밝기 전환">🌓</button>
         </div>
       </div>
@@ -1381,13 +1382,36 @@
       return Math.round((baseMult + nightMult) * BASE_RATE);
     }
 
+    let hideMoney = localStorage.getItem("hide_money_v1") === "1";
     function fmt(n) {
+      if (hideMoney) return "•••,•••원";
       return Math.round(n).toLocaleString("ko-KR") + "원";
     }
 
     function fmtSigned(n) {
+      if (hideMoney) return (n >= 0 ? "+" : "-") + "••,•••원";
       const r = Math.round(n);
       return (r >= 0 ? "+" : "-") + Math.abs(r).toLocaleString("ko-KR") + "원";
+    }
+
+    let lastAnimNet = null;
+    function animateNetPay(targetVal) {
+      const el = document.getElementById("netPay");
+      if (!el) return;
+      if (hideMoney) { el.textContent = "•••,•••원"; lastAnimNet = targetVal; return; }
+      const fromVal = lastAnimNet === null ? Math.round(targetVal * 0.85) : lastAnimNet;
+      lastAnimNet = targetVal;
+      if (fromVal === targetVal) { el.textContent = fmt(targetVal); return; }
+      const start = performance.now();
+      const dur = 360;
+      function step(now) {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = Math.round(fromVal + (targetVal - fromVal) * eased);
+        el.textContent = cur.toLocaleString("ko-KR") + "원";
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
     }
 
     function typeLabel(type) {
@@ -1461,7 +1485,7 @@
       const net = gross - deduction;
       const effRate = gross > 0 ? (deduction / gross * 100).toFixed(1) : "0.0";
 
-      document.getElementById("netPay").textContent = fmt(net);
+      animateNetPay(net);
       document.getElementById("grossPay").textContent = fmt(gross);
       document.getElementById("extraPay").textContent = fmtSigned(extra);
       document.getElementById("totalHours").textContent = (Math.round(hoursSum * 10) / 10) + "h";
@@ -2269,6 +2293,20 @@
         render();
       });
     });
+
+    // 8. 금액 가리기 (프라이버시) 토글
+    const privBtn = document.getElementById("privacyToggleBtn");
+    if (privBtn) {
+      privBtn.textContent = hideMoney ? "🙈" : "👁️";
+      privBtn.addEventListener("click", () => {
+        hideMoney = !hideMoney;
+        localStorage.setItem("hide_money_v1", hideMoney ? "1" : "0");
+        privBtn.textContent = hideMoney ? "🙈" : "👁️";
+        render();
+        renderPreview();
+        updateLiveDayCounter();
+      });
+    }
 
     // 7. 실시간 오늘 일당 카운터 (11:00 ~ 22:00)
     function updateLiveDayCounter() {
