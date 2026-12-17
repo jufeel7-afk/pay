@@ -1831,7 +1831,7 @@
         const ds = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const dow = new Date(calYear, calMonth - 1, day).getDay();
         const holName = KR_HOLIDAYS[ds];
-        const isWeekday = dow !== 0 && dow !== 6;
+        const isWeekday = dow !== 0 && dow !== 6 && !holName;
         const base = isWeekday ? dailyBase : 0;
         const info = byDate[ds];
         const extra = info ? info.pay : 0;
