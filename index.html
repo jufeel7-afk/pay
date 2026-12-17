@@ -886,6 +886,10 @@
         gap: 14px;
       }
     }
+    :root[data-color="navy"] { --accent: #2563eb; --accent-soft: #dbeafe; }
+    :root[data-color="purple"] { --accent: #7c3aed; --accent-soft: #ede9fe; }
+    :root[data-color="orange"] { --accent: #ea580c; --accent-soft: #ffedd5; }
+    :root[data-color="oled"] { --bg: #000000; --surface: #0a0a0a; --surface-2: #141414; --line: #222222; --ink: #f5f5f5; --ink-muted: #9ca3af; }
   </style>
 </head>
 <body>
@@ -1248,10 +1252,44 @@
     </div>
     <div class="tab-panel stack span-2" data-panel="settings">
       <section class="card">
+        <h2 class="card-title">🎨 컬러 테마 &amp; 배지 설정</h2>
+        <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-weight:600;">강조 색상 / OLED 테마</div>
+        <div class="tax-pills" id="colorThemePills" style="margin-bottom:14px;">
+          <button type="button" class="tax-pill active" data-ctheme="green">그린</button>
+          <button type="button" class="tax-pill" data-ctheme="navy">네이비</button>
+          <button type="button" class="tax-pill" data-ctheme="purple">퍼플</button>
+          <button type="button" class="tax-pill" data-ctheme="orange">오렌지</button>
+          <button type="button" class="tax-pill" data-ctheme="oled">올블랙</button>
+        </div>
+        <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-weight:600;">상단 배지 표시</div>
+        <div style="display:grid; gap:8px; font-size:13px;">
+          <label style="display:flex; justify-content:space-between; align-items:center;"><span>⏱️ 오늘 번 돈 카운터</span><input type="checkbox" id="swLiveBadge" checked /></label>
+          <label style="display:flex; justify-content:space-between; align-items:center;"><span>🏅 레벨업 배지</span><input type="checkbox" id="swLevelBadge" checked /></label>
+          <label style="display:flex; justify-content:space-between; align-items:center;"><span>📊 지난달 대비 증감</span><input type="checkbox" id="swMomBadge" checked /></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">💾 기록 백업 &amp; 복구</h2>
+        <div style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;">폰을 바꾸거나 초기화해도 내 근무·보관함·연차 기록을 파일로 저장하고 불러올 수 있어요.</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="exportBackupBtn" class="btn-save-month" style="flex:1; padding:10px;">📤 백업 파일 저장</button>
+          <label class="btn-save-month" style="flex:1; padding:10px; text-align:center; cursor:pointer;">📥 백업 불러오기<input type="file" id="importBackupInput" accept=".json,application/json" style="display:none;" /></label>
+        </div>
+        <div id="backupStatus" class="mono" style="font-size:12px; color:var(--accent); margin-top:8px;"></div>
+      </section>
+
+      <section class="card">
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v2.8 (2026-12-18)</strong><br/>
+            <strong style="color:var(--accent);">v2.9 (2026-12-18)</strong><br/>
+            • 설정 탭에 컬러 테마(그린·네이비·퍼플·오렌지·올블랙) 추가<br/>
+            • 상단 배지(오늘 번 돈·레벨·지난달 대비) 켜기/끄기 스위치<br/>
+            • 근무·보관함 기록 JSON 백업 &amp; 복구 기능 추가
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v2.8 (2026-12-18)</strong><br/>
             • 2027년 4대보험 요율 개정 자동 반영 (105번)<br/>
             • 1년 미만 월차 소멸 예정일 D-day 알림 (143번)<br/>
             • 주간 연장 1시간마다 게이지 무지개색 변화 (173번)<br/>
@@ -2488,6 +2526,80 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener("input", saveDraft);
     });
+
+    // 10. 설정 탭: 컬러 테마 · 배지 스위치 · 백업/복구
+    (function initSettingsTab() {
+      const cTheme = localStorage.getItem("color_theme_v1") || "green";
+      function applyColorTheme(c) {
+        if (c === "green") document.documentElement.removeAttribute("data-color");
+        else document.documentElement.setAttribute("data-color", c);
+        document.querySelectorAll("#colorThemePills .tax-pill").forEach(b => b.classList.toggle("active", b.dataset.ctheme === c));
+      }
+      applyColorTheme(cTheme);
+      document.querySelectorAll("#colorThemePills .tax-pill").forEach(b => {
+        b.addEventListener("click", () => {
+          localStorage.setItem("color_theme_v1", b.dataset.ctheme);
+          applyColorTheme(b.dataset.ctheme);
+        });
+      });
+
+      let bCfg = {};
+      try { bCfg = JSON.parse(localStorage.getItem("badge_cfg_v1") || "{}"); } catch {}
+      const swMap = [
+        ["swLiveBadge", "liveDayBadge", "live"],
+        ["swLevelBadge", "levelBadge", "level"],
+        ["swMomBadge", "momDiffBadge", "mom"]
+      ];
+      function applyBadgeCfg() {
+        swMap.forEach(([swId, elId, k]) => {
+          const on = bCfg[k] !== false;
+          const sw = document.getElementById(swId);
+          const el = document.getElementById(elId);
+          if (sw) sw.checked = on;
+          if (el) el.style.display = on ? "inline-block" : "none";
+        });
+      }
+      swMap.forEach(([swId, , k]) => {
+        const sw = document.getElementById(swId);
+        if (sw) sw.addEventListener("change", () => {
+          bCfg[k] = sw.checked;
+          localStorage.setItem("badge_cfg_v1", JSON.stringify(bCfg));
+          applyBadgeCfg();
+        });
+      });
+      applyBadgeCfg();
+
+      const expBtn = document.getElementById("exportBackupBtn");
+      const impInp = document.getElementById("importBackupInput");
+      const bStat = document.getElementById("backupStatus");
+      if (expBtn) expBtn.addEventListener("click", () => {
+        const payload = { logs, historyLogs, manGeun, taxMode, leaveUsed, exportedAt: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `pay-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        if (bStat) bStat.textContent = "✅ 백업 파일을 저장했어요!";
+      });
+      if (impInp) impInp.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const d = JSON.parse(r.result);
+            if (Array.isArray(d.logs)) { logs = d.logs; saveLogs(); }
+            if (Array.isArray(d.historyLogs)) { historyLogs = d.historyLogs; saveHistory(); }
+            if (typeof d.leaveUsed === "number") { leaveUsed = d.leaveUsed; saveLeaveUsed(); }
+            render();
+            if (bStat) bStat.textContent = "✅ 백업 데이터를 불러왔어요!";
+          } catch {
+            if (bStat) bStat.textContent = "⚠️ 올바른 백업 파일이 아니에요.";
+          }
+        };
+        r.readAsText(f);
+      });
+    })();
 
     // 7. 실시간 오늘 일당 카운터 (11:00 ~ 22:00)
     function updateLiveDayCounter() {
