@@ -24,7 +24,7 @@
       --shadow: 0 2px 10px rgba(24, 26, 24, 0.05);
     }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg: #121412;
         --surface: #1b1e1b;
         --surface-2: #252925;
@@ -42,6 +42,24 @@
         --holiday-soft: #332512;
         --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
       }
+    }
+    :root[data-theme="dark"] {
+      --bg: #121412;
+      --surface: #1b1e1b;
+      --surface-2: #252925;
+      --ink: #eef0ec;
+      --ink-muted: #9aa097;
+      --line: #2e332e;
+      --accent: #3eb476;
+      --accent-soft: #173324;
+      --accent-ink: #0a1810;
+      --warn: #ff7a5c;
+      --warn-soft: #381e19;
+      --night: #7ea3f5;
+      --night-soft: #1a243b;
+      --holiday: #f0b15e;
+      --holiday-soft: #332512;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -227,7 +245,18 @@
       border-color: var(--holiday);
       color: var(--holiday);
     }
-    .seg button.active[data-type="early"] {
+    .theme-btn {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .seg button.active[data-type="early"],
+    .seg button.active[data-type="absent"] {
       background: var(--warn-soft);
       border-color: var(--warn);
       color: var(--warn);
@@ -368,7 +397,8 @@
     .tag.night_overtime,
     .tag.night { background: var(--night-soft); color: var(--night); }
     .tag.holiday { background: var(--holiday-soft); color: var(--holiday); }
-    .tag.early { background: var(--warn-soft); color: var(--warn); }
+    .tag.early,
+    .tag.absent { background: var(--warn-soft); color: var(--warn); }
     .log-date { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
     .log-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
     .log-right {
@@ -743,7 +773,10 @@
     <section class="hero span-2">
       <div class="hero-top">
         <span class="badge">통상시급 <span class="mono">12,712원</span></span>
-        <span class="month-chip" id="monthLabel">2026년 12월 예상</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="month-chip mono" id="paydayBadge" style="color:var(--accent);">월급날 D-23</span>
+          <button type="button" class="theme-btn" id="themeToggleBtn" title="화면 밝기 전환">🌓</button>
+        </div>
       </div>
       <div class="hero-label">이번 달 예상 실수령액 (세후)</div>
       <div class="hero-amount mono" id="netPay">3,205,554원</div>
@@ -814,7 +847,8 @@
         <button type="button" data-type="night_overtime">야간연장 (2.0배)</button>
         <button type="button" data-type="holiday">휴일특근</button>
         <button type="button" data-type="night">야간만 (0.5배)</button>
-        <button type="button" data-type="early" style="grid-column: 1 / -1;">조퇴 (시각 입력 · 시급 공제)</button>
+        <button type="button" data-type="early">조퇴 (시각 입력)</button>
+        <button type="button" data-type="absent">결근 (일당 공제)</button>
       </div>
 
       <div class="row-2" id="earlyTimeRow" style="display:none;">
@@ -946,6 +980,26 @@
         </div>
       </div>
       <div class="log-list" id="archiveList"></div>
+    </section>
+
+    <!-- Raise Simulator -->
+    <section class="card">
+      <h2 class="card-title">
+        내년 급여 인상 시뮬레이터
+        <small>기본급·고정수당 기준</small>
+      </h2>
+      <div class="tax-pills" id="raisePills" style="margin-bottom:10px;">
+        <button type="button" class="tax-pill active" data-raise="0">현재</button>
+        <button type="button" class="tax-pill" data-raise="3">+3%</button>
+        <button type="button" class="tax-pill" data-raise="5">+5%</button>
+        <button type="button" class="tax-pill" data-raise="8">+8%</button>
+        <button type="button" class="tax-pill" data-raise="10">+10%</button>
+      </div>
+      <div class="kv-list">
+        <div class="kv"><span class="k">예상 통상시급</span><span class="v mono" id="simRate">12,712원</span></div>
+        <div class="kv"><span class="k">예상 월 고정급 (세전)</span><span class="v mono" id="simMonthly">3,485,453원</span></div>
+        <div class="kv total"><span class="k">연봉 환산 (×12)</span><span class="v mono" style="color:var(--accent);" id="simAnnual">41,825,436원</span></div>
+      </div>
     </section>
 
     <!-- Fixed Salary & Settings -->
@@ -1089,10 +1143,25 @@
     let calYear = 2026;
     let calMonth = 12;
 
-    function calcEntryPay(type, hours, withNight) {
+    function getDailyBaseForDate(dateStr) {
+      const y = Number((dateStr || "2026-12-17").slice(0, 4)) || 2026;
+      const m = Number((dateStr || "2026-12-17").slice(5, 7)) || 12;
+      const lastDay = new Date(y, m, 0).getDate();
+      let weekdays = 0;
+      for (let d = 1; d <= lastDay; d++) {
+        const dow = new Date(y, m - 1, d).getDay();
+        if (dow !== 0 && dow !== 6) weekdays += 1;
+      }
+      return weekdays > 0 ? Math.round(FIXED_BASE / weekdays) : 147194;
+    }
+
+    function calcEntryPay(type, hours, withNight, dateStr) {
       const h = Math.max(0, Number(hours) || 0);
       if (type === "early") {
         return -Math.round(h * BASE_RATE);
+      }
+      if (type === "absent") {
+        return -getDailyBaseForDate(dateStr);
       }
       let baseMult = 0;
       if (type === "overtime") {
@@ -1124,6 +1193,7 @@
       if (type === "night_overtime") return "야간연장";
       if (type === "holiday") return "휴일특근";
       if (type === "early") return "조퇴";
+      if (type === "absent") return "결근";
       return "야간";
     }
 
@@ -1147,7 +1217,8 @@
     function renderPreview() {
       const hours = Number(document.getElementById("workHours").value) || 0;
       const withNight = document.getElementById("withNight").checked;
-      const pay = calcEntryPay(selectedType, hours, withNight);
+      const dateStr = document.getElementById("workDate").value;
+      const pay = calcEntryPay(selectedType, hours, withNight, dateStr);
       const prevEl = document.getElementById("entryPreview");
       prevEl.textContent = fmtSigned(pay);
       prevEl.style.color = pay < 0 ? "var(--warn)" : "var(--accent)";
@@ -1161,7 +1232,7 @@
       let extra = 0;
       let hoursSum = 0;
       logs.forEach(item => {
-        extra += calcEntryPay(item.type, item.hours, item.withNight);
+        extra += calcEntryPay(item.type, item.hours, item.withNight, item.date);
         hoursSum += Number(item.hours) || 0;
       });
       const gross = fixed + extra;
@@ -1200,7 +1271,7 @@
         listEl.innerHTML = '<div class="empty">아직 추가된 근무가 없어요.<br>왼쪽에서 오늘 연장·특근 시간을 입력해 보세요.</div>';
       } else {
         listEl.innerHTML = logs.map(item => {
-          const pay = calcEntryPay(item.type, item.hours, item.withNight);
+          const pay = calcEntryPay(item.type, item.hours, item.withNight, item.date);
           const nightText = ((item.type === "overtime" || item.type === "holiday") && item.withNight) ? " · 야간포함" : "";
           const timeText = item.leaveAt ? ` · ${item.leaveAt} 조퇴` : "";
           const noteText = item.note ? ` · ${item.note}` : "";
@@ -1778,6 +1849,54 @@
       });
     }
 
+    // 3. 월급날 D-day 배지
+    function renderPaydayBadge() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let target = new Date(now.getFullYear(), now.getMonth(), 10);
+      if (today.getDate() > 10) {
+        target = new Date(now.getFullYear(), now.getMonth() + 1, 10);
+      }
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+      document.getElementById("paydayBadge").textContent =
+        diffDays === 0 ? "월급날 D-DAY!" : `월급날 D-${diffDays}`;
+    }
+
+    // 4. 다크/라이트 수동 전환
+    let themeMode = localStorage.getItem("theme_v1") || "auto";
+    function applyTheme() {
+      const root = document.documentElement;
+      if (themeMode === "dark" || themeMode === "light") {
+        root.setAttribute("data-theme", themeMode);
+      } else {
+        root.removeAttribute("data-theme");
+      }
+      const btn = document.getElementById("themeToggleBtn");
+      btn.textContent = themeMode === "dark" ? "🌙" : themeMode === "light" ? "☀️" : "🌓";
+    }
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      themeMode = themeMode === "auto" ? "dark" : themeMode === "dark" ? "light" : "auto";
+      localStorage.setItem("theme_v1", themeMode);
+      applyTheme();
+    });
+
+    // 5. 내년 급여 인상 시뮬레이터
+    document.querySelectorAll("#raisePills .tax-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#raisePills .tax-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const pct = Number(btn.dataset.raise) || 0;
+        const mult = 1 + pct / 100;
+        const simRate = Math.round(BASE_RATE * mult);
+        const simMonthly = Math.round((FIXED_BASE + MAN_GEUN) * mult);
+        document.getElementById("simRate").textContent = fmt(simRate);
+        document.getElementById("simMonthly").textContent = fmt(simMonthly);
+        document.getElementById("simAnnual").textContent = fmt(simMonthly * 12);
+      });
+    });
+
+    renderPaydayBadge();
+    applyTheme();
     autoSavePrevMonthIfPayday();
     render();
   </script>
