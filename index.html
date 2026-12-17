@@ -949,7 +949,8 @@
     <nav class="main-tabs span-2" id="mainTabs">
       <button type="button" class="main-tab active" data-tab="log">기록하기</button>
       <button type="button" class="main-tab" data-tab="cal">일일 달력</button>
-      <button type="button" class="main-tab" data-tab="more">연차·보관·설정</button>
+      <button type="button" class="main-tab" data-tab="more">연차·보관</button>
+      <button type="button" class="main-tab" data-tab="settings">설정</button>
     </nav>
 
     <div class="tab-panel active grid-2 span-2" data-panel="log">
@@ -1245,6 +1246,36 @@
       </div>
     </section>
     </div>
+    <div class="tab-panel stack span-2" data-panel="settings">
+      <section class="card">
+        <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
+        <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--accent);">v2.8 (2026-12-18)</strong><br/>
+            • 2027년 4대보험 요율 개정 자동 반영 (105번)<br/>
+            • 1년 미만 월차 소멸 예정일 D-day 알림 (143번)<br/>
+            • 주간 연장 1시간마다 게이지 무지개색 변화 (173번)<br/>
+            • 설정 탭 &amp; 패치노트 신설
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v2.7 (2026-12-18)</strong><br/>
+            • 통상시급 12,712.344498원 정확 반영 &amp; 7~11월 급여·세금 보관함 등록<br/>
+            • 실제 입금액 대조, 지난달 대비 증감, 유급휴가, Lv.1~5 레벨업<br/>
+            • 입력값 임시 저장, 연간 비교 표, 계산 공식(?), 수치 애니메이션
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v2.6 (2026-12-18)</strong><br/>
+            • 실시간 오늘 번 돈 카운터 (11:00~22:00)<br/>
+            • 자주 쓰는 근무 원터치 버튼 5종 &amp; 카드 접기/펼치기
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v2.5 (2026-12-17)</strong><br/>
+            • 연차·반차·지각·결근·조퇴, 출퇴근 자동 계산, 당겨서 새로고침, 다크모드
+          </div>
+        </div>
+      </section>
+    </div>
+
   </div>
 
   <script>
@@ -1303,7 +1334,9 @@
 
     function calcAutoDeduction(gross) {
       const taxable = Math.max(0, gross - 200000);
-      const ins = taxable * 0.09405;
+      const is2027Plus = new Date().getFullYear() >= 2027;
+      const insRate = is2027Plus ? 0.09655 : 0.09405; // 2027년 국민연금 등 4대보험 요율 개정 자동 반영
+      const ins = taxable * insRate;
       let itax = 0;
       if (taxable > 3000000) {
         itax = 37500 + (taxable - 3000000) * 0.053;
@@ -1578,8 +1611,11 @@
       const leave = calcLeaveStatus();
       const remain = Math.round((leave.accrued - leaveUsed) * 10) / 10;
       document.getElementById("leaveRemain").textContent = remain.toFixed(1).replace(/\.0$/, "") + "일";
+      const expireDate = new Date(2027, 5, 15);
+      const dLeft = Math.max(0, Math.ceil((expireDate - new Date()) / 86400000));
+      const expireWarn = remain > 0 && dLeft <= 365 ? `<br>⚠️ 미사용 월차 2027-06-15 소멸 예정 (D-${dLeft})` : "";
       document.getElementById("leaveMeta").innerHTML =
-        `발생 ${leave.accrued}일 · 사용 ${String(leaveUsed).replace(/\.0$/, "")}일<br>${leave.nextStr}`;
+        `발생 ${leave.accrued}일 · 사용 ${String(leaveUsed).replace(/\.0$/, "")}일<br>${leave.nextStr}${expireWarn}`;
 
       const sevEl = document.getElementById("severanceSub");
       if (sevEl) {
@@ -1844,7 +1880,16 @@
         ? `${weekHrs}h / ${limit}h (한도 초과)`
         : `${weekHrs}h / ${limit}h (${left}h 가능)`;
       fillEl.style.width = pct + "%";
-      fillEl.style.background = weekHrs >= limit ? "var(--warn)" : "var(--accent)";
+      if (weekHrs >= 1 && weekHrs <= limit) {
+        const shift = (Math.floor(weekHrs) * 25) % 100;
+        fillEl.style.background = "linear-gradient(90deg, #ff595e, #ff924c, #ffca3a, #8ac926, #1982c4, #6a4c93)";
+        fillEl.style.backgroundSize = "200% 100%";
+        fillEl.style.backgroundPosition = `${shift}% 0%`;
+      } else {
+        fillEl.style.backgroundSize = "";
+        fillEl.style.backgroundPosition = "";
+        fillEl.style.background = weekHrs >= limit ? "var(--warn)" : "var(--accent)";
+      }
     }
 
     function fmtMan(n) {
