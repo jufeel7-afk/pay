@@ -585,10 +585,18 @@
   .img-auto-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
   .img-auto-toggle .lbl { font-size: 12.5px; font-weight: 700; color: #c3cbe0; }
   .img-auto-toggle .sub { font-size: 11px; color: var(--dim); margin-top: 2px; line-height: 1.4; }
-  .img-toggle { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #2a3145; border: 1px solid #3a435a; flex-shrink: 0; padding: 0; transition: .15s; }
-  .img-toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #8d97ad; transition: .15s; }
-  .img-toggle.on { background: #5b48ea; border-color: #7c6bff; }
-  .img-toggle.on::after { transform: translateX(18px); background: #fff; }
+  .img-toggle, .toggle-switch { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #2a3145; border: 1px solid #3a435a; flex-shrink: 0; padding: 0; transition: .15s; }
+  .img-toggle::after, .toggle-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #8d97ad; transition: .15s; }
+  .img-toggle.on, .toggle-switch.on { background: #5b48ea; border-color: #7c6bff; }
+  .img-toggle.on::after, .toggle-switch.on::after { transform: translateX(18px); background: #fff; }
+  .setting-toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 12px 0 0; padding: 10px 11px; border-radius: 12px;
+    background: #0f131c; border: 1px solid #262d40;
+  }
+  .setting-toggle-row .lbl { font-size: 12.5px; font-weight: 700; color: #dfe5f4; }
+  .setting-toggle-row .sub { font-size: 11px; color: var(--dim); margin-top: 3px; line-height: 1.45; }
+  .model-chip.active { background: #2a2f63; border-color: #7c6bff; color: #fff; }
 
   /* Popover */
   .popover {
@@ -752,7 +760,8 @@
     DEMO: "story_chat_demo_mode_v1",
     WELCOME: "story_chat_welcomed_v1",
     SUGGESTIONS: "story_chat_suggestions_enabled",
-    MEMO: "story_chat_memo_enabled"
+    MEMO: "story_chat_memo_enabled",
+    STREAM: "story_chat_stream_enabled"
   };
   var DEFAULT_OR_BASE = "https://openrouter.ai/api/v1";
   var DEFAULT_OR_MODEL = "deepseek/deepseek-chat";
@@ -761,8 +770,13 @@
     "mistralai/mistral-small-3.2-24b-instruct",
     "thedrummer/rocinante-12b"
   ];
-  var GEMINI_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-2.5-flash"];
+  var GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-2.5-flash"];
   var AI_TIMEOUT_MS = 45000;
+  var GEMINI_FIRST_BYTE_TIMEOUT_MS = 10000; // 다음 모델이 있을 때 모델당 최대 대기(첫 응답) 시간
+  var GEMINI_STREAM_FIRST_BYTE_TIMEOUT_MS = 8000; // SSE 첫 데이터가 이 시간 안에 안 오면 비스트리밍으로 바로 폴백
+  var GEMINI_CONN_STREAM_TIMEOUT_MS = 6000;       // 연결 테스트에서 SSE를 기다리는 시간
+  var GEMINI_JSON_TIMEOUT_MS = 20000;             // 비스트리밍 모델별 시도 상한(마지막 모델)
+  var GEMINI_CONN_TEST_TOTAL_MS = 35000;          // 연결 테스트 전체 상한
   var SUG_REFRESH_TIMEOUT_MS = 15000;
   var STREAM_CONNECT_TIMEOUT_MS = 25000; // 스트림 첫 응답까지 기다리는 시간
   var STREAM_IDLE_TIMEOUT_MS = 15000;    // 조각과 조각 사이 최대 대기 시간
@@ -912,6 +926,7 @@
     demo: false,
     suggestionsEnabled: true,
     memoEnabled: true,
+    streamEnabled: true,
     sugLoading: false,
     sugStartedAt: 0,
     sugNonce: 0,
@@ -1024,6 +1039,7 @@
     state.demo = lsGet(LS.DEMO) === "1";
     state.suggestionsEnabled = lsGet(LS.SUGGESTIONS) !== "0";
     state.memoEnabled = lsGet(LS.MEMO) !== "0";
+    state.streamEnabled = lsGet(LS.STREAM) !== "0";
 
     var presets = makePresets();
     var chars = null;
@@ -1881,6 +1897,34 @@
     }
     el.textContent = text;
   }
+  // 자동 선택으로 기억해 둔 모델이 시간 초과되면 그 기억을 지워 다음 모델부터 다시 찾게 한다.
+  function clearTimedOutGeminiAutoModel(model) {
+    var cached = geminiBaseName(state.geminiAutoModel || "");
+    if (!cached || cached !== geminiBaseName(model)) return false;
+    state.geminiAutoModel = "";
+    lsDel(LS.GEMINI_AUTO_MODEL);
+    updateGeminiModelStatus();
+    updateBadge();
+    return true;
+  }
+  // 실시간 스트리밍(SSE) 사용 설정 (story_chat_stream_enabled, 기본 true)
+  function setStreamEnabled(v, silent) {
+    state.streamEnabled = !!v;
+    lsSet(LS.STREAM, state.streamEnabled ? "1" : "0");
+    var btn = document.getElementById("geminiStreamToggle");
+    if (btn) {
+      btn.classList.toggle("on", state.streamEnabled);
+      btn.setAttribute("aria-checked", state.streamEnabled ? "true" : "false");
+    }
+    if (!silent) toast(state.streamEnabled ? "실시간 스트리밍을 켰어요 ✨" : "실시간 스트리밍을 껐어요 · 전체 응답으로 보여줘요");
+  }
+  // SSE가 막혀 비스트리밍으로 대신 성공하면 스트리밍을 자동으로 끄고 한 번 알려 준다.
+  function rememberStreamFallback(silent) {
+    if (state.streamEnabled === false) return false;
+    setStreamEnabled(false, true);
+    if (!silent) toast("실시간 스트리밍 대신 전체 응답으로 받아요 · 설정에서 다시 켤 수 있어요");
+    return true;
+  }
   async function fetchGeminiModelList(deadlineAt) {
     try {
       var r = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(state.geminiKey), { method: "GET" }, 8000, deadlineAt);
@@ -1920,12 +1964,14 @@
   // 성공: { text, finishReason, blockReason } — 조각이 도착할 때마다 onText(전체 텍스트) 호출.
   // 오류: err.httpStatus(HTTP 오류 본문 메시지) / err.timeout / err.streamApiError(스트림 안의 API 오류)
   //      / err.streamFallback(브라우저·네트워크가 스트림을 못 읽음 → 비스트리밍 generateContent로 폴백)
-  async function streamGeminiOnce(model, payload, deadline, onText) {
+  async function streamGeminiOnce(model, payload, deadline, onText, opts) {
+    opts = opts || {};
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var idleTimer = null;
     var timedOut = false;
     var text = "";
     var hardCap = Date.now() + STREAM_HARD_CAP_MS;
+    var gotFirstChunk = false;
 
     function stopTimer() { if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; } }
     function armIdle(ms) {
@@ -1941,9 +1987,11 @@
     }
 
     if (deadline && deadline - Date.now() <= 0) throw timeoutError();
-    var connectWait = STREAM_CONNECT_TIMEOUT_MS;
-    if (deadline) connectWait = Math.min(connectWait, deadline - Date.now());
-    armIdle(Math.max(1, connectWait));
+    var firstWait = opts.firstByteMs > 0 ? opts.firstByteMs : STREAM_CONNECT_TIMEOUT_MS;
+    if (deadline) firstWait = Math.min(firstWait, deadline - Date.now());
+    firstWait = Math.max(1, firstWait);
+    var firstByteDeadline = Date.now() + firstWait;
+    armIdle(firstWait);
 
     var res;
     try {
@@ -2009,9 +2057,12 @@
 
     try {
       while (true) {
-        armIdle(STREAM_IDLE_TIMEOUT_MS);
+        var waitNext = gotFirstChunk ? STREAM_IDLE_TIMEOUT_MS : (firstByteDeadline - Date.now());
+        if (deadline) waitNext = Math.min(waitNext, deadline - Date.now());
+        armIdle(Math.max(1, waitNext));
         var step = await reader.read();
         if (step.done) break;
+        gotFirstChunk = true;
         buffer += decoder.decode(step.value, { stream: true });
         var lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || "";
@@ -2027,6 +2078,7 @@
       if (timedOut) {
         var te = timeoutError();
         te.partial = text;
+        te.firstByteTimeout = !gotFirstChunk;
         throw te;
       }
       var re = new Error("스트림 연결이 끊겼어요");
@@ -2057,7 +2109,8 @@
     var sawMissing = false;
     var override = geminiBaseName(state.geminiModel);
     var onText = typeof opts.onText === "function" ? opts.onText : null;
-    var canStream = !!onText && typeof fetch === "function";
+    var canStream = !!onText && typeof fetch === "function" && state.streamEnabled !== false;
+    var sseSeemsBlocked = false; // 한 모델에서 SSE가 막혀 폴백되면 이번 호출의 나머지 모델은 비스트리밍으로 바로 간다
 
     function addModel(name, front) {
       var n = geminiBaseName(name);
@@ -2103,6 +2156,13 @@
       var model = queue.shift();
       if (!model || tried[model]) continue;
       tried[model] = true;
+      var remainForModel = Math.max(1, deadline - Date.now());
+      var hasMoreModels = queue.length > 0;
+      // 모델당 대기 예산: 다음 모델이 남아 있으면 10초만 기다리고 다음 모델로 넘어간다.
+      var perModelMs = hasMoreModels ? Math.min(GEMINI_FIRST_BYTE_TIMEOUT_MS, remainForModel) : remainForModel;
+      // SSE 첫 데이터가 8초 안에 안 오면 VPN·프록시 버퍼링으로 보고 비스트리밍(generateContent)으로 바로 폴백한다.
+      var streamFirstMs = Math.min(GEMINI_STREAM_FIRST_BYTE_TIMEOUT_MS, remainForModel);
+      var streamFellBack = false;
 
       var genCfg = { temperature: 0.92, topP: 0.95, maxOutputTokens: 1200 };
       if (model.indexOf("gemini-2.5") === 0) genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -2117,9 +2177,9 @@
         });
       }
 
-      // 한 모델에 대해: 스트리밍 시도 → (기술적 실패 시) 비스트리밍 generateContent 폴백.
+      // 한 모델에 대해: 스트리밍 시도 → (첫 데이터 지연·기술적 실패 시) 비스트리밍 generateContent 폴백.
       // safetySettings/thinkingConfig 가 거부되면 페이로드를 고쳐 한 번 더 시도한다.
-      var mode = canStream ? "stream" : "json";
+      var mode = (canStream && !sseSeemsBlocked) ? "stream" : "json";
       var attempt = 0;
       while (attempt < 3) {
         attempt++;
@@ -2127,7 +2187,7 @@
         if (mode === "stream") {
           var sv = null;
           try {
-            sv = await streamGeminiOnce(model, payload, deadline, onText);
+            sv = await streamGeminiOnce(model, payload, deadline, onText, { firstByteMs: streamFirstMs });
           } catch (sErr) {
             if (sErr && sErr.httpStatus) {
               var smsg = String(sErr.message || "");
@@ -2149,8 +2209,20 @@
               break; // 다음 모델 시도
             }
             if (sErr && sErr.timeout) {
-              lastErr = new Error("응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.");
-              break;
+              // SSE 첫 데이터가 안 오거나 중간에 멈춰도 이 모델을 바로 비스트리밍으로 한 번 더 시도한다.
+              if (sErr.partial && onText) { try { onText("", { reset: true }); } catch (eR) {} }
+              if (Date.now() < deadline - 300) {
+                sseSeemsBlocked = true;
+                streamFellBack = true;
+                mode = "json";
+                attempt--;
+                continue;
+              }
+              clearTimedOutGeminiAutoModel(model);
+              lastErr = new Error(hasMoreModels
+                ? "응답 시간이 초과됐어요. 다음 모델로 다시 시도할게요."
+                : "응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.");
+              break; // 다음 모델로 바로 넘어간다
             }
             if (sErr && sErr.streamApiError) {
               lastErr = new Error(String(sErr.message || "스트림 오류").split("\n")[0].slice(0, 140));
@@ -2158,6 +2230,8 @@
             }
             // 스트림을 읽지 못한 기술적 실패 → 같은 모델을 비스트리밍으로 다시 시도
             if (sErr && sErr.partial && onText) { try { onText("", { reset: true }); } catch (eR) {} }
+            sseSeemsBlocked = true;
+            streamFellBack = true;
             mode = "json";
             attempt--;
             continue;
@@ -2176,15 +2250,19 @@
         // ---- 비스트리밍(generateContent) 경로 · 스트림 폴백 ----
         var res, data;
         try {
+          var jsonRemain = Math.max(1, deadline - Date.now());
+          var jsonBudget = hasMoreModels ? Math.min(GEMINI_FIRST_BYTE_TIMEOUT_MS, jsonRemain) : jsonRemain;
+          var jsonDeadline = Math.min(deadline, Date.now() + jsonBudget);
           var fetched = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(state.geminiKey), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
-          }, 0, deadline);
+          }, 0, jsonDeadline);
           res = { ok: fetched.ok, status: fetched.status };
           data = fetched.data || {};
         } catch (netErr) {
           var timedOut = /시간이 초과|timeout|aborted/i.test(String((netErr && netErr.message) || netErr));
+          if (timedOut) clearTimedOutGeminiAutoModel(model);
           lastErr = new Error(timedOut
             ? "응답 시간이 초과됐어요. 인터넷 연결을 확인하고 다시 시도해 주세요."
             : "네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
@@ -2222,6 +2300,8 @@
             (state.adult ? " — 필터에 걸렸을 수 있어요. 설정에서 OpenRouter/커스텀 API를 써 보세요." : ""));
           break;
         }
+        // SSE가 막혀 비스트리밍으로 성공했으면 스트리밍을 자동으로 꺼 둔다.
+        if (streamFellBack || (canStream && sseSeemsBlocked)) rememberStreamFallback(false);
         markModelSuccess(model);
         return text;
       }
@@ -2322,19 +2402,25 @@
     GEMINI_MODELS.forEach(push);
 
     var startedAt = Date.now();
-    var deadline = startedAt + 20000;
+    var deadline = startedAt + GEMINI_CONN_TEST_TOTAL_MS;
     var lastErr = "";
+    var sseSeemsBlocked = state.streamEnabled === false; // 스트리밍이 꺼져 있으면 generateContent로 바로 테스트
     var contents = [{ role: "user", parts: [{ text: CONN_TEST_PROMPT }] }];
 
     for (var i = 0; i < queue.length; i++) {
-      if (Date.now() >= deadline) break;
+      var remainBefore = deadline - Date.now();
+      if (remainBefore <= 0) break;
       var model = queue[i];
+      var hasMore = i < queue.length - 1;
+      var perModel = hasMore ? Math.min(GEMINI_FIRST_BYTE_TIMEOUT_MS, remainBefore) : remainBefore;
+      var streamWait = Math.min(GEMINI_CONN_STREAM_TIMEOUT_MS, remainBefore);
       var payload = { contents: contents, generationConfig: { temperature: 0, maxOutputTokens: 64 } };
       if (model.indexOf("gemini-2.5") === 0) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
       if (state.adult) {
         payload.safetySettings = SAFETY_CATEGORIES.map(function (c) { return { category: c, threshold: "BLOCK_NONE" }; });
       }
-      var mode = "stream";
+      var mode = sseSeemsBlocked ? "json" : "stream";
+      var modelFellBack = false;
       for (var attempt = 0; attempt < 3; attempt++) {
         var t0 = Date.now();
         if (mode === "stream") {
@@ -2342,7 +2428,7 @@
           try {
             var sv = await streamGeminiOnce(model, payload, deadline, function (txt) {
               if (!firstMs && txt) firstMs = Date.now() - t0;
-            });
+            }, { firstByteMs: streamWait });
             var totalMs = Date.now() - t0;
             var stext = String((sv && sv.text) || "").trim();
             if (!stext) {
@@ -2361,20 +2447,36 @@
               lastErr = clS.message;
               break;
             }
-            if (sErr && sErr.timeout) { lastErr = "응답 시간이 초과됐어요 (20초)"; break; }
             if (sErr && sErr.streamApiError) { lastErr = String(sErr.message || "스트림 오류").split("\n")[0].slice(0, 140); break; }
+            if (sErr && sErr.timeout) {
+              // SSE가 첫 데이터를 안 보내면 VPN·프록시 버퍼링일 수 있으니 같은 모델을 generateContent로 바로 확인한다.
+              if (Date.now() < deadline - 300) {
+                sseSeemsBlocked = true;
+                modelFellBack = true;
+                mode = "json";
+                attempt--;
+                continue;
+              }
+              clearTimedOutGeminiAutoModel(model);
+              lastErr = "응답 시간이 초과됐어요 (" + model + ")";
+              break;
+            }
             // 스트림 기술 실패 → 비스트리밍으로 확인
+            sseSeemsBlocked = true;
+            modelFellBack = true;
             mode = "json";
             attempt--;
             continue;
           }
         }
         try {
+          var jsonRemain = Math.max(1, deadline - Date.now());
+          var jsonBudget = hasMore ? Math.min(perModel, jsonRemain) : jsonRemain;
           var fetched = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
-          }, 0, deadline);
+          }, 0, Math.min(deadline, Date.now() + jsonBudget));
           var jms = Date.now() - t0;
           if (!fetched.ok) {
             var jmsg = (fetched.data && fetched.data.error && fetched.data.error.message) || ("HTTP " + fetched.status);
@@ -2391,9 +2493,11 @@
             ? jcand.content.parts.map(function (p) { return p.text || ""; }).join("").trim()
             : "";
           if (!jtext) { lastErr = "응답이 비어 있어요" + (jcand && jcand.finishReason ? " (" + jcand.finishReason + ")" : ""); break; }
-          return { ok: true, model: model, firstMs: jms, totalMs: jms, stream: false, text: jtext };
+          if (modelFellBack) rememberStreamFallback(true);
+          return { ok: true, model: model, firstMs: jms, totalMs: jms, stream: false, text: jtext, streamFallback: modelFellBack };
         } catch (netErr) {
           var timedOut = /시간이 초과|timeout|aborted/i.test(String((netErr && netErr.message) || netErr));
+          if (timedOut) clearTimedOutGeminiAutoModel(model);
           lastErr = timedOut ? "응답 시간이 초과됐어요" : "네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
           break;
         }
@@ -2467,6 +2571,7 @@
       }
       var preview = String(res.text || "").replace(/\s+/g, " ").trim().slice(0, 40);
       if (preview) line += " · \"" + preview + "\"";
+      if (res.streamFallback) line += " · 실시간 스트리밍은 막혀 있어 전체 응답 방식으로 전환했어요";
       setConnTestResult(line, "ok");
       if (state.provider === "gemini") {
         var ov = geminiBaseName(state.geminiModel);
@@ -3492,10 +3597,20 @@
         '</div>' +
         '<label class="field-label" for="geminiModelInput">Gemini 모델 (선택 · 비워 두면 자동)</label>' +
         '<input id="geminiModelInput" class="field" value="' + escAttr(state.geminiModel) + '" placeholder="자동 (예: ' + escAttr(GEMINI_MODELS[0]) + ')" spellcheck="false" autocomplete="off">' +
+        '<div class="chip-row" id="geminiModelChips">' +
+          '<button type="button" class="model-chip' + (!geminiBaseName(state.geminiModel) ? " active" : "") + '" data-gm="">자동</button>' +
+          GEMINI_MODELS.map(function (m) {
+            return '<button type="button" class="model-chip' + (geminiBaseName(state.geminiModel) === m ? " active" : "") + '" data-gm="' + escAttr(m) + '">' + esc(m) + '</button>';
+          }).join("") +
+        '</div>' +
         '<p class="fine" id="geminiModelStatus"></p>' +
+        '<div class="setting-toggle-row">' +
+          '<div><div class="lbl">실시간 스트리밍 사용</div><div class="sub">답변이 나오는 대로 실시간으로 보여줘요. VPN·프록시에서 응답이 멈추면 꺼 주세요 (켜져 있어도 8초 안에 시작되지 않으면 전체 응답 방식으로 바로 받아요).</div></div>' +
+          '<button type="button" class="toggle-switch' + (state.streamEnabled ? " on" : "") + '" id="geminiStreamToggle" role="switch" aria-checked="' + (state.streamEnabled ? "true" : "false") + '" aria-label="실시간 스트리밍 사용"></button>' +
+        '</div>' +
         '<div class="conn-test-row"><button type="button" class="btn ghost sm" id="connTestBtn">⚡ 연결 테스트</button></div>' +
         '<div class="conn-test-result" id="connTestResult" aria-live="polite"></div>' +
-        '<p class="fine">무료 한도 내에서 최신 모델(' + esc(GEMINI_MODELS.join(" → ")) + ') 순으로 시도하고, 모델이 없어지면 사용 가능한 최신 모델을 자동으로 찾아 이어서 대화해요. 키는 이 기기의 localStorage에만 저장되고 Google API 호출에만 쓰여요.</p>';
+        '<p class="fine">무료 한도 내에서 최신 모델(' + esc(GEMINI_MODELS.join(" → ")) + ') 순으로 시도하고, 모델이 없어지면 사용 가능한 최신 모델을 자동으로 찾아 이어서 대화해요. 모델이 10초 안에 응답하지 않으면 다음 모델로, 스트리밍이 8초 안에 시작되지 않으면 전체 응답 방식으로 바로 넘어가요. 키는 이 기기의 localStorage에만 저장되고 Google API 호출에만 쓰여요.</p>';
 
       updateGeminiModelStatus();
       var inp = $("#geminiKeyInput"), tg = $("#geminiKeyToggle");
@@ -3505,10 +3620,30 @@
         tg.textContent = show ? "숨기기" : "보기";
       };
       var gmInp = $("#geminiModelInput");
+      function syncGeminiModelChips() {
+        var cur = geminiBaseName(state.geminiModel);
+        $$("#geminiModelChips .model-chip", pane).forEach(function (c) {
+          c.classList.toggle("active", (c.getAttribute("data-gm") || "") === cur);
+        });
+      }
+      $$("#geminiModelChips .model-chip", pane).forEach(function (chip) {
+        chip.onclick = function () {
+          var v = chip.getAttribute("data-gm") || "";
+          if (gmInp) gmInp.value = v;
+          state.geminiModel = v;
+          lsSet(LS.GEMINI_MODEL, v);
+          syncGeminiModelChips();
+          updateGeminiModelStatus();
+          toast(v ? v + " 모델을 선택했어요" : "모델 자동 선택으로 바꿨어요");
+        };
+      });
       if (gmInp) gmInp.oninput = function () {
         state.geminiModel = gmInp.value.trim();
+        syncGeminiModelChips();
         updateGeminiModelStatus();
       };
+      var streamTg = $("#geminiStreamToggle");
+      if (streamTg) streamTg.onclick = function () { setStreamEnabled(!state.streamEnabled); };
     } else {
       pane.innerHTML =
         '<p class="sheet-desc" style="margin-bottom:6px">OpenRouter나 OpenAI 호환 엔드포인트(로컬 모델 포함)를 쓸 수 있어요. Gemini 필터가 막는 성인 로맨스 대화에 더 잘 맞아요.</p>' +
@@ -4204,9 +4339,9 @@
 
   function resetAllData() {
     if (!confirm("저장된 모든 대화, 직접 만든 캐릭터, 업로드한 이미지, API 키와 설정을 지울까요? 되돌릴 수 없어요.")) return;
-    [LS.GEMINI_KEY, LS.GEMINI_MODEL, LS.GEMINI_AUTO_MODEL, LS.PROVIDER, LS.OR_KEY, LS.OR_BASE, LS.OR_MODEL, LS.ADULT, LS.ADULT_ACK, LS.CHARS, LS.SESS, LS.ACTIVE, LS.DEMO, LS.WELCOME, LS.SUGGESTIONS, LS.MEMO].forEach(lsDel);
+    [LS.GEMINI_KEY, LS.GEMINI_MODEL, LS.GEMINI_AUTO_MODEL, LS.PROVIDER, LS.OR_KEY, LS.OR_BASE, LS.OR_MODEL, LS.ADULT, LS.ADULT_ACK, LS.CHARS, LS.SESS, LS.ACTIVE, LS.DEMO, LS.WELCOME, LS.SUGGESTIONS, LS.MEMO, LS.STREAM].forEach(lsDel);
     state.geminiKey = ""; state.geminiModel = ""; state.geminiAutoModel = ""; state.geminiLastModel = ""; state.provider = "gemini"; state.orKey = ""; state.orBase = DEFAULT_OR_BASE; state.orModel = DEFAULT_OR_MODEL;
-    state.adult = false; state.demo = false; state.suggestionsEnabled = true; state.memoEnabled = true; state.sugLoading = false; state.sugStartedAt = 0; state.sugNonce = (state.sugNonce || 0) + 1; state.error = null; state.generating = null;
+    state.adult = false; state.demo = false; state.suggestionsEnabled = true; state.memoEnabled = true; state.streamEnabled = true; state.sugLoading = false; state.sugStartedAt = 0; state.sugNonce = (state.sugNonce || 0) + 1; state.error = null; state.generating = null;
     state.chars = makePresets();
     state.sessions = [];
     state.active = { charId: state.chars[0].id, sessionId: null };
