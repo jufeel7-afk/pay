@@ -532,6 +532,13 @@
   }
 
   /* Image sheet */
+  .img-auto-row {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 10px;
+    background: #0f131c; border: 1px solid #262d40; border-radius: 12px;
+  }
+  .img-auto-row .img-auto-state { flex: 1; min-width: 0; font-size: 12px; line-height: 1.45; color: #b9c4ff; }
+  .img-auto-row .img-auto-state.manual { color: #f0c48b; }
+  .img-auto-row .btn { width: auto; flex-shrink: 0; padding: 8px 10px; font-size: 12px; }
   .img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
   .img-cell { position: relative; aspect-ratio: 3 / 4; border-radius: 11px; overflow: hidden; border: 2px solid transparent; background: #1a2030; cursor: pointer; }
   .img-cell.active { border-color: #7c6bff; box-shadow: 0 0 0 3px rgba(124, 107, 255, .25); }
@@ -1096,6 +1103,112 @@
     return "linear-gradient(160deg, " + acc + "cc 0%, #1d2238 55%, #0f1320 100%)";
   }
 
+  /* ===== 다인 장면: 말하는/언급된 인물의 사진으로 자동 전환 ===== */
+  var CAST_IMAGE_FALLBACK = {
+    "한세아": { id: "char-sea", file: "char-sea.jpg" },
+    "유하린": { id: "char-harin", file: "char-harin.jpg" },
+    "강시하": { id: "char-siha", file: "char-siha.jpg" }
+  };
+  function castMemberFor(name) {
+    if (!name) return null;
+    var chars = state.chars || [];
+    var fb = CAST_IMAGE_FALLBACK[name];
+    var byName = null;
+    for (var i = 0; i < chars.length; i++) {
+      var c = chars[i];
+      if (!c || c.multi || c.name !== name) continue;
+      if (fb && c.id === fb.id) return c;
+      if (!byName) byName = c;
+    }
+    if (byName) return byName;
+    if (fb) {
+      for (var j = 0; j < chars.length; j++) {
+        if (chars[j] && chars[j].id === fb.id && !chars[j].multi) return chars[j];
+      }
+    }
+    return null;
+  }
+  // 인물 이름 → 그 인물의 현재 사진 (state.chars에서 직접 찾으므로 커스텀 업로드 사진도 따라간다)
+  function castImageSrcFor(name, ch) {
+    if (!name) return "";
+    if (ch && name === ch.name) return charImage(ch);
+    var member = castMemberFor(name);
+    if (member && (!ch || member.id !== ch.id)) {
+      var src = charImage(member);
+      if (src) return src;
+    }
+    var fb = CAST_IMAGE_FALLBACK[name];
+    if (fb && fb.file && ch && Array.isArray(ch.images) && ch.images.indexOf(fb.file) >= 0) return fb.file;
+    return "";
+  }
+  // 한 AI 턴에서 누가 말하거나 가장 많이/최근 언급됐는지 고른다.
+  function detectCastSpeaker(text, ch) {
+    var cast = (ch && Array.isArray(ch.cast)) ? ch.cast.filter(Boolean) : [];
+    if (!cast.length) return "";
+    var s = String(text || "");
+    if (!s) return "";
+    var best = "", bestScore = 0, bestLast = -1;
+    cast.forEach(function (name) {
+      var escName = String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      var spoken = 0, mentions = 0, lastIdx = -1, m;
+      // '한세아: "..."' 처럼 이름이 붙은 대사 줄 = 말하는 인물
+      var reDial = new RegExp("(?:^|\\n)\\s*\\[?" + escName + "\\]?\\s*[:：]", "g");
+      while ((m = reDial.exec(s))) { spoken++; if (m.index > lastIdx) lastIdx = m.index; }
+      var reMention = new RegExp(escName, "g");
+      while ((m = reMention.exec(s))) { mentions++; if (m.index > lastIdx) lastIdx = m.index; }
+      var score = spoken * 4 + mentions;
+      if (score <= 0) return;
+      if (score > bestScore || (score === bestScore && lastIdx > bestLast)) {
+        best = name; bestScore = score; bestLast = lastIdx;
+      }
+    });
+    return best;
+  }
+  // 완료된 최근 AI 턴들 중 가장 최근에 화자가 감지된 인물
+  function latestCastSpeaker(sess, ch) {
+    if (!sess) return "";
+    var msgs = sess.messages || [];
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var m = msgs[i];
+      if (!m || m.role !== "assistant" || m.opening) continue;
+      var sp = detectCastSpeaker(stripMetaBlocks(m.text || ""), ch);
+      if (sp) return sp;
+    }
+    for (var j = msgs.length - 1; j >= 0; j--) {
+      var mo = msgs[j];
+      if (mo && mo.role === "assistant" && mo.opening) {
+        return detectCastSpeaker(stripMetaBlocks(mo.text || ""), ch);
+      }
+    }
+    return "";
+  }
+  // 지금 캐릭터 카드에 보여 줄 이미지.
+  // 다인 장면은 (세션에서 수동 고정하지 않은 한) 최신 AI 턴의 화자 사진을 고른다.
+  function sceneCardImageSrc(ch) {
+    var sess = currentSession();
+    if (ch && ch.multi && Array.isArray(ch.cast) && ch.cast.length && sess) {
+      if (sess.imgManual) return sess.imgManualSrc || charImage(ch);
+      var sp = "";
+      if (state.generating === sess.id && state.streamingText) {
+        sp = detectCastSpeaker(stripStreamingMeta(state.streamingText), ch);
+      }
+      if (!sp) sp = latestCastSpeaker(sess, ch);
+      if (sp) {
+        var src = castImageSrcFor(sp, ch);
+        if (src) return src;
+      }
+    }
+    return charImage(ch);
+  }
+  // 스트리밍 중 화자가 바뀌면 캐릭터 카드 사진만 빠르게 교체한다.
+  function refreshSceneCardImage(ch) {
+    var img = document.querySelector("#stream .char-card img");
+    if (!img) return;
+    var want = sceneCardImageSrc(ch);
+    if (!want) return;
+    if (img.getAttribute("src") !== want) img.src = want;
+  }
+
   /* ================= Mode / badge ================= */
   function hasProviderKey() {
     return state.provider === "openai" ? !!state.orKey : !!state.geminiKey;
@@ -1315,7 +1428,7 @@
   function buildImageCard(ch) {
     var card = document.createElement("div");
     card.className = "char-card";
-    var imgSrc = charImage(ch);
+    var imgSrc = sceneCardImageSrc(ch);
     function addFallback() {
       var fb = document.createElement("div");
       fb.className = "card-fallback";
@@ -2824,7 +2937,7 @@
       if (state.generating !== sess.id) return;
       var cur = currentSession();
       if (!cur || cur.id !== sess.id) return;
-      if (state.streamingText && updateStreamingBubble(ch)) return;
+      if (state.streamingText && updateStreamingBubble(ch)) { refreshSceneCardImage(ch); return; }
       // 아직 스트리밍 말풍선이 없으면(첫 조각 도착 등) 전체를 다시 그려 말풍선을 만든다
       renderStream();
     }
@@ -3529,11 +3642,24 @@
     if (!ch) return;
     var imgs = ch.images || [];
     var act = Math.min(Math.max(0, ch.activeImage || 0), Math.max(0, imgs.length - 1));
+    var curSess = currentSession();
+    var sessHere = (curSess && curSess.charId === ch.id) ? curSess : null;
+    var isMulti = !!(ch.multi && Array.isArray(ch.cast) && ch.cast.length);
+    var manual = !!(isMulti && sessHere && sessHere.imgManual);
 
     openModal(
       '<div class="sheet-grip"></div>' +
       '<h2>🖼️ ' + esc(ch.name) + ' 이미지</h2>' +
       '<p class="sheet-desc">캐릭터 카드에 보여 줄 이미지를 고르거나, 휴대폰 사진을 올려 보세요.</p>' +
+      (isMulti ?
+        '<div class="img-auto-row">' +
+          '<div class="img-auto-state' + (manual ? " manual" : "") + '">' + (manual
+            ? "📌 수동 고정 — 지금 고른 이미지가 이 대화에서 계속 보여요."
+            : "✨ 자동 전환 — 대화에서 말하는 인물의 사진으로 자동으로 바뀌어요.") + '</div>' +
+          (manual
+            ? '<button type="button" class="btn ghost sm" id="imgAutoOn">✨ 자동 전환으로 되돌리기</button>'
+            : '<button type="button" class="btn ghost sm" id="imgAutoOff">📌 지금 이미지로 고정</button>') +
+        '</div>' : "") +
       '<div class="img-grid">' +
         imgs.map(function (src, i) {
           return '<div class="img-cell' + (i === act ? " active" : "") + '" data-img-i="' + i + '"><img src="' + escAttr(src) + '" alt="">' +
@@ -3553,6 +3679,37 @@
       if (ch.id === state.active.charId) renderStream(true);
       renderDrawer();
     }
+    function markManualForActiveSession() {
+      if (!isMulti) return;
+      var s = currentSession();
+      if (s && s.charId === ch.id) {
+        s.imgManual = true;
+        delete s.imgManualSrc;
+        saveSessions();
+      }
+    }
+
+    // 다인 장면: 자동 전환 ↔ 이 대화에서만 수동 고정
+    var autoOn = $("#imgAutoOn");
+    if (autoOn) autoOn.onclick = function () {
+      if (sessHere) { sessHere.imgManual = false; delete sessHere.imgManualSrc; saveSessions(); }
+      closeModal();
+      renderStream(true);
+      toast("화자에 맞춰 사진이 자동으로 바뀌어요 ✨");
+    };
+    var autoOff = $("#imgAutoOff");
+    if (autoOff) autoOff.onclick = function () {
+      var s = currentSession();
+      if (s && s.charId === ch.id) {
+        var curSrc = sceneCardImageSrc(ch); // 고정 전에 지금 보이는 사진을 잡아 둔다
+        s.imgManual = true;
+        s.imgManualSrc = curSrc || "";
+        saveSessions();
+      }
+      closeModal();
+      renderStream(true);
+      toast("이 대화에서는 지금 사진으로 고정할게요 📌");
+    };
 
     $$(".img-cell", $("#modalSheet")).forEach(function (cell) {
       cell.onclick = function (e) {
@@ -3560,6 +3717,7 @@
         var i = parseInt(cell.getAttribute("data-img-i"), 10);
         if (isNaN(i)) return;
         ch.activeImage = i;
+        markManualForActiveSession();
         afterChange();
         closeModal();
       };
@@ -3579,6 +3737,7 @@
           if ((ch.activeImage || 0) >= imgs.length) ch.activeImage = imgs.length - 1;
           else if ((ch.activeImage || 0) > i) ch.activeImage = (ch.activeImage || 0) - 1;
         }
+        if (sessHere && sessHere.imgManualSrc) delete sessHere.imgManualSrc;
         afterChange();
         openImageSheet(ch.id);
       };
@@ -3588,6 +3747,7 @@
         if (!Array.isArray(ch.images)) ch.images = [];
         ch.images.push(dataUrl);
         ch.activeImage = ch.images.length - 1;
+        markManualForActiveSession();
         afterChange();
         openImageSheet(ch.id);
         toast("사진을 추가했어요 ✨");
@@ -3598,6 +3758,7 @@
     if (reset) reset.onclick = function () {
       ch.images = [ch.defaultImage];
       ch.activeImage = 0;
+      if (isMulti && sessHere) { sessHere.imgManual = false; delete sessHere.imgManualSrc; saveSessions(); }
       afterChange();
       openImageSheet(ch.id);
       toast("기본 이미지로 되돌렸어요");
