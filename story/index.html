@@ -114,10 +114,19 @@
   .api-badge.demo { background: linear-gradient(90deg, #2b3145, #3a4260); box-shadow: none; color: #c3cbe0; }
   .api-badge.demo .tick { background: #8f9bb8; color: #1a1f2c; }
   .spacer { flex: 1; min-width: 2px; }
-  @media (max-width: 370px) {
+  @media (max-width: 420px) {
+    .topbar { gap: 2px; padding-left: 8px; padding-right: 8px; }
+    .icon-btn { width: 32px; height: 34px; }
+    .brand { margin: 0; gap: 4px; }
+    .brand-book { font-size: 16px; }
+    .brand-text { font-size: 8px; }
+    .adult-pill { padding: 0 3px 0 8px; }
+    .api-badge { font-size: 10px; padding: 0 4px 0 8px; }
+  }
+  @media (max-width: 330px) {
     .brand-text { display: none; }
-    .topbar { gap: 2px; padding-left: 6px; padding-right: 6px; }
-    .icon-btn { width: 31px; }
+    .adult-pill { padding: 0 3px 0 7px; }
+    .api-badge { padding: 0 4px 0 7px; }
   }
 
   /* ===== Sub head ===== */
@@ -988,7 +997,9 @@
     if (preserveScroll) {
       stream.scrollTop = prevTop;
     } else {
-      requestAnimationFrame(function () { stream.scrollTop = stream.scrollHeight; });
+      // 새 에피소드(오프닝만 있는 상태)에서는 처음부터 읽도록 맨 위에 둔다
+      var onlyOpening = sess.messages.length === 1 && sess.messages[0].opening;
+      requestAnimationFrame(function () { stream.scrollTop = onlyOpening ? 0 : stream.scrollHeight; });
     }
     updateSendState();
   }
