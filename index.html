@@ -1478,8 +1478,12 @@
     let leaveUsed = loadLeaveUsed();
     let selectedType = "overtime";
     let confirmReset = false;
-    let calYear = 2026;
-    let calMonth = 12;
+    const _initNow = new Date();
+    const _initTodayStr = `${_initNow.getFullYear()}-${String(_initNow.getMonth() + 1).padStart(2, "0")}-${String(_initNow.getDate()).padStart(2, "0")}`;
+    let calYear = _initNow.getFullYear();
+    let calMonth = _initNow.getMonth() + 1;
+    const _wdEl = document.getElementById("workDate");
+    if (_wdEl) _wdEl.value = _initTodayStr;
 
     function getDailyBaseForDate(dateStr) {
       const y = Number((dateStr || "2026-12-17").slice(0, 4)) || 2026;
@@ -2547,7 +2551,6 @@
       try {
         const d = JSON.parse(localStorage.getItem("work_draft_v1") || "null");
         if (!d) return;
-        if (d.date) document.getElementById("workDate").value = d.date;
         if (d.hours) document.getElementById("workHours").value = d.hours;
         if (d.earlyLeaveAt) document.getElementById("earlyLeaveAt").value = d.earlyLeaveAt;
         if (d.shiftEndAt) document.getElementById("shiftEndAt").value = d.shiftEndAt;
