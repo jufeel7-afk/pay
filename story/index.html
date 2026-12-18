@@ -3676,7 +3676,16 @@
 
     function afterChange() {
       saveChars();
-      if (ch.id === state.active.charId) renderStream(true);
+      if (ch.id === state.active.charId) {
+        renderStream(true);
+      } else {
+        // 다인 장면이 열려 있고 이 인물이 그 장면의 등장인물이면, 사진을 바꾸자마자 카드도 갱신한다.
+        var actCh = currentChar();
+        if (actCh && actCh.multi && Array.isArray(actCh.cast) && actCh.cast.indexOf(ch.name) >= 0) {
+          var as = currentSession();
+          if (!as || !as.imgManual) renderStream(true);
+        }
+      }
       renderDrawer();
     }
     function markManualForActiveSession() {
