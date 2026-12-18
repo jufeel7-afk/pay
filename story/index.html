@@ -235,6 +235,12 @@
   .typing .dots i:nth-child(2) { animation-delay: .2s; }
   .typing .dots i:nth-child(3) { animation-delay: .4s; }
   @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+  @keyframes cursorBlink { 0%, 45% { opacity: 1; } 50%, 95% { opacity: .15; } 100% { opacity: 1; } }
+  .msg.assistant.streaming .stream-cursor {
+    display: inline-block; width: 7px; height: 14px; margin: 0 0 0 4px; vertical-align: -2px;
+    border-radius: 2px; background: var(--accent2); animation: cursorBlink 1s linear infinite;
+  }
+  .msg.assistant.streaming > .dlg-card:last-of-type .stream-cursor { vertical-align: -1px; }
 
   /* Error box */
   .err-box {
@@ -477,6 +483,15 @@
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .model-chip { font-size: 11px; font-weight: 600; color: #aeb9d0; background: #1a2033; border: 1px solid #2e3752; padding: 5px 8px; border-radius: 8px; }
   .model-chip:active { background: #262e4a; }
+  .conn-test-row { display: flex; gap: 8px; margin-top: 12px; }
+  .conn-test-row .btn { flex: 1; width: auto; padding: 10px 12px; font-size: 13px; }
+  .conn-test-result {
+    display: none; margin-top: 8px; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.55;
+    word-break: break-word; color: #aeb9d0; background: #0f131c; border: 1px solid #242b3d;
+  }
+  .conn-test-result.show { display: block; }
+  .conn-test-result.ok { color: #9ff0c4; background: #0f1c17; border-color: #2a5a44; }
+  .conn-test-result.err { color: #ffb3b3; background: #1c1013; border-color: #5a2935; }
 
   /* Character editor */
   .char-edit-img { display: flex; gap: 10px; align-items: center; }
@@ -706,6 +721,9 @@
   var GEMINI_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-2.5-flash"];
   var AI_TIMEOUT_MS = 45000;
   var SUG_REFRESH_TIMEOUT_MS = 15000;
+  var STREAM_CONNECT_TIMEOUT_MS = 25000; // 스트림 첫 응답까지 기다리는 시간
+  var STREAM_IDLE_TIMEOUT_MS = 15000;    // 조각과 조각 사이 최대 대기 시간
+  var STREAM_HARD_CAP_MS = 120000;       // 스트림 전체 상한
   var SAFETY_CATEGORIES = [
     "HARM_CATEGORY_HARASSMENT",
     "HARM_CATEGORY_HATE_SPEECH",
@@ -855,6 +873,7 @@
     sugStartedAt: 0,
     sugNonce: 0,
     generating: null,
+    streamingText: "",
     error: null
   };
 
@@ -1195,6 +1214,24 @@
       .replace(/```(?:memo|상태창|상태)[\s\S]*?```/gi, "")
       .replace(/<\/?(?:suggestions|memo)[^>]*>/gi, "");
   }
+  // 스트리밍 중인 부분 텍스트에서 <memo> / <suggestions> 블록과 아직 도착 중인 반쯤의 태그를 잘라 낸다.
+  // (화면에 날 태그가 깜빡이지 않도록)
+  function stripStreamingMeta(text) {
+    var s = String(text || "");
+    s = s.replace(/<memo>[\s\S]*?<\/memo>/gi, "");
+    s = s.replace(/<suggestions>[\s\S]*?<\/suggestions>/gi, "");
+    s = s.replace(/```(?:memo|상태창|상태)[\s\S]*?```/gi, "");
+    // 아직 닫히지 않은 memo / suggestions 블록은 시작 태그부터 끝까지 잘라 낸다
+    s = s.replace(/<\s*(?:memo|suggestions)\s*>[\s\S]*$/i, "");
+    // 스트림 끝에 걸린 반쯤 도착한 태그(예: "<", "<mem", "</sugg", "<memo") 제거
+    s = s.replace(/<\/?[a-zA-Z][a-zA-Z0-9]*\s*$/i, "");
+    s = s.replace(/<\/?$/i, "");
+    // 스트림 끝에 걸린 반쯤 도착한 코드펜스(```memo 등) 제거
+    s = s.replace(/```(?:m|me|mem|memo|상|상태|상태창)?\s*$/i, "");
+    // 사이에 낀 고아 태그
+    s = s.replace(/<\/?(?:memo|suggestions)[^>]*>/gi, "");
+    return s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
   function formatAssistant(text, ch) {
     var clean = stripMetaBlocks(text);
     var def = (ch && ch.name) || "";
@@ -1241,6 +1278,28 @@
   function formatUser(text) {
     var s = esc(String(text || ""));
     return s.replace(/\*([^*\n]+)\*/g, '<span class="u-narr">$1</span>').replace(/\n/g, "<br>");
+  }
+  function attachStreamCursor(el) {
+    if (!el) return;
+    var old = el.querySelector(".stream-cursor");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var cur = document.createElement("span");
+    cur.className = "stream-cursor";
+    var blocks = el.querySelectorAll("p.narr, .dlg-text");
+    if (blocks.length) blocks[blocks.length - 1].appendChild(cur);
+    else el.appendChild(cur);
+  }
+  // 스트리밍 중인 마지막 말풍선만 골라서 다시 그린다. 아직 말풍선이 없으면 false.
+  function updateStreamingBubble(ch) {
+    var stream = $("#stream");
+    var el = $("#streamingMsg");
+    if (!stream || !el) return false;
+    var nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 160;
+    var visible = stripStreamingMeta(state.streamingText || "");
+    el.innerHTML = formatAssistant(visible, ch);
+    attachStreamCursor(el);
+    if (nearBottom) stream.scrollTop = stream.scrollHeight;
+    return true;
   }
 
   /* ================= Render ================= */
@@ -1306,13 +1365,21 @@
       }
     });
     if (state.generating === sess.id) {
-      html += '<div class="typing"><span class="dots"><i></i><i></i><i></i></span><span>' + esc(ch.name) + '의 이야기를 쓰는 중…</span></div>';
+      var streamVisible = state.streamingText ? stripStreamingMeta(state.streamingText) : "";
+      if (streamVisible) {
+        html += '<div class="msg assistant streaming" id="streamingMsg">' + formatAssistant(streamVisible, ch) + '</div>';
+      } else {
+        html += '<div class="typing"><span class="dots"><i></i><i></i><i></i></span><span>' + esc(ch.name) + '의 이야기를 쓰는 중…</span></div>';
+      }
     }
     if (state.error && state.generating !== sess.id) {
       html += '<div class="err-box">⚠️ ' + esc(state.error) +
         '<div class="err-actions"><button id="errRetry">다시 시도</button><button id="errKey">AI 설정</button><button id="errDemo">데모로 응답</button></div></div>';
     }
     stream.innerHTML = html;
+
+    var streamingEl = stream.querySelector("#streamingMsg");
+    if (streamingEl) attachStreamCursor(streamingEl);
 
     var openingEl = stream.querySelector(".msg.opening");
     if (openingEl) openingEl.insertAdjacentElement("afterend", buildImageCard(ch));
@@ -1530,6 +1597,160 @@
     } catch (e) { return []; }
   }
 
+  function geminiClassifyHttpError(status, msg) {
+    var s = String(msg || "");
+    if (status === 400 && /api key not valid|api_key_invalid|api key expired/i.test(s)) {
+      return { action: "fatal", message: "Gemini API 키가 올바르지 않아요. 키를 다시 확인해 주세요." };
+    }
+    if (status === 401 || status === 403) {
+      return { action: "fatal", message: "Gemini API 키 권한 오류: " + s.split("\n")[0].slice(0, 120) };
+    }
+    if (status === 429) {
+      return { action: "next", message: "요청 한도에 걸렸어요. 잠시 후 다시 시도해 주세요." };
+    }
+    if (isGeminiModelNotFound(status, s)) {
+      return {
+        action: "notfound",
+        message: "Gemini 모델을 찾을 수 없어요: " + s.split("\n")[0].slice(0, 140),
+        suggested: extractSuggestedGeminiModel(s)
+      };
+    }
+    return { action: "next", message: s.split("\n")[0].slice(0, 140) };
+  }
+
+  function geminiStreamUrl(model) {
+    return "https://generativelanguage.googleapis.com/v1beta/models/" + model +
+      ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(state.geminiKey);
+  }
+
+  // Gemini SSE 스트리밍 호출 (streamGenerateContent?alt=sse).
+  // 성공: { text, finishReason, blockReason } — 조각이 도착할 때마다 onText(전체 텍스트) 호출.
+  // 오류: err.httpStatus(HTTP 오류 본문 메시지) / err.timeout / err.streamApiError(스트림 안의 API 오류)
+  //      / err.streamFallback(브라우저·네트워크가 스트림을 못 읽음 → 비스트리밍 generateContent로 폴백)
+  async function streamGeminiOnce(model, payload, deadline, onText) {
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var idleTimer = null;
+    var timedOut = false;
+    var text = "";
+    var hardCap = Date.now() + STREAM_HARD_CAP_MS;
+
+    function stopTimer() { if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; } }
+    function armIdle(ms) {
+      stopTimer();
+      if (!ctrl) return;
+      var wait = Math.max(1, Math.min(ms, hardCap - Date.now()));
+      idleTimer = setTimeout(function () { timedOut = true; try { ctrl.abort(); } catch (e) {} }, wait);
+    }
+    function timeoutError() {
+      var e = new Error("응답 시간이 초과됐어요");
+      e.timeout = true;
+      return e;
+    }
+
+    if (deadline && deadline - Date.now() <= 0) throw timeoutError();
+    var connectWait = STREAM_CONNECT_TIMEOUT_MS;
+    if (deadline) connectWait = Math.min(connectWait, deadline - Date.now());
+    armIdle(Math.max(1, connectWait));
+
+    var res;
+    try {
+      res = await fetch(geminiStreamUrl(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    } catch (netErr) {
+      stopTimer();
+      if (timedOut) throw timeoutError();
+      var ne = new Error("네트워크에 연결하지 못했어요");
+      ne.streamFallback = true;
+      throw ne;
+    }
+
+    if (!res.ok) {
+      stopTimer();
+      var bodyText = "";
+      try { bodyText = await res.text(); } catch (e0) {}
+      var emsg = "";
+      try { var ej = JSON.parse(bodyText); emsg = (ej && ej.error && ej.error.message) || ""; } catch (e1) {}
+      if (!emsg) emsg = bodyText ? String(bodyText).slice(0, 300) : ("HTTP " + res.status);
+      var he = new Error(emsg);
+      he.httpStatus = res.status;
+      throw he;
+    }
+
+    if (!res.body || typeof res.body.getReader !== "function" || typeof TextDecoder === "undefined") {
+      stopTimer();
+      var se = new Error("이 브라우저에서는 스트림을 읽을 수 없어요");
+      se.streamFallback = true;
+      throw se;
+    }
+
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder("utf-8");
+    var buffer = "";
+    var finishReason = "";
+    var blockReason = "";
+    var apiError = "";
+
+    function consumeLine(line) {
+      var ln = String(line || "").trim();
+      if (!ln || ln.charAt(0) === ":") return;
+      if (/^data\s*:/i.test(ln)) ln = ln.replace(/^data\s*:/i, "").trim();
+      else if (/^(event|id|retry)\s*:/i.test(ln)) return;
+      if (!ln || ln === "[DONE]") return;
+      var data;
+      try { data = JSON.parse(ln); } catch (e2) { return; }
+      if (data && data.error) { apiError = (data.error && data.error.message) || "스트림 오류"; return; }
+      if (data && data.promptFeedback && data.promptFeedback.blockReason) blockReason = data.promptFeedback.blockReason;
+      var cand = data && data.candidates && data.candidates[0];
+      if (!cand) return;
+      if (cand.finishReason) finishReason = cand.finishReason;
+      var parts = cand.content && cand.content.parts;
+      if (Array.isArray(parts)) {
+        var chunk = parts.map(function (p) { return (p && typeof p.text === "string") ? p.text : ""; }).join("");
+        if (chunk) text += chunk;
+      }
+    }
+
+    try {
+      while (true) {
+        armIdle(STREAM_IDLE_TIMEOUT_MS);
+        var step = await reader.read();
+        if (step.done) break;
+        buffer += decoder.decode(step.value, { stream: true });
+        var lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || "";
+        for (var i = 0; i < lines.length; i++) consumeLine(lines[i]);
+        if (apiError) break;
+        if (onText && text) onText(text);
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeLine(buffer);
+    } catch (readErr) {
+      stopTimer();
+      try { if (reader && reader.cancel) reader.cancel(); } catch (e3) {}
+      if (timedOut) {
+        var te = timeoutError();
+        te.partial = text;
+        throw te;
+      }
+      var re = new Error("스트림 연결이 끊겼어요");
+      re.streamFallback = true;
+      re.partial = text;
+      throw re;
+    }
+    stopTimer();
+    if (apiError) {
+      var ae = new Error(String(apiError).split("\n")[0].slice(0, 140));
+      ae.streamApiError = true;
+      throw ae;
+    }
+    if (onText && text) onText(text);
+    return { text: text, finishReason: finishReason, blockReason: blockReason };
+  }
+
   async function callGemini(messages, ch, opts) {
     opts = opts || {};
     var timeoutMs = opts.timeoutMs > 0 ? opts.timeoutMs : AI_TIMEOUT_MS;
@@ -1542,11 +1763,23 @@
     var discovered = false;
     var sawMissing = false;
     var override = geminiBaseName(state.geminiModel);
+    var onText = typeof opts.onText === "function" ? opts.onText : null;
+    var canStream = !!onText && typeof fetch === "function";
 
     function addModel(name, front) {
       var n = geminiBaseName(name);
       if (!n || tried[n] || queue.indexOf(n) >= 0) return;
       if (front) queue.unshift(n); else queue.push(n);
+    }
+
+    function markModelSuccess(model) {
+      if (model !== override && state.geminiAutoModel !== model) {
+        state.geminiAutoModel = model;
+        lsSet(LS.GEMINI_AUTO_MODEL, model);
+      }
+      state.geminiLastModel = model;
+      updateGeminiModelStatus();
+      updateBadge();
     }
 
     if (override) addModel(override);
@@ -1591,9 +1824,63 @@
         });
       }
 
+      // 한 모델에 대해: 스트리밍 시도 → (기술적 실패 시) 비스트리밍 generateContent 폴백.
+      // safetySettings/thinkingConfig 가 거부되면 페이로드를 고쳐 한 번 더 시도한다.
+      var mode = canStream ? "stream" : "json";
       var attempt = 0;
-      while (attempt < 2) {
+      while (attempt < 3) {
         attempt++;
+
+        if (mode === "stream") {
+          var sv = null;
+          try {
+            sv = await streamGeminiOnce(model, payload, deadline, onText);
+          } catch (sErr) {
+            if (sErr && sErr.httpStatus) {
+              var smsg = String(sErr.message || "");
+              if (sErr.httpStatus === 400 && payload.safetySettings && /safety|threshold/i.test(smsg)) {
+                delete payload.safetySettings;
+                continue;
+              }
+              if (sErr.httpStatus === 400 && payload.generationConfig && payload.generationConfig.thinkingConfig && /thinking/i.test(smsg)) {
+                delete payload.generationConfig.thinkingConfig;
+                continue;
+              }
+              var clS = geminiClassifyHttpError(sErr.httpStatus, smsg);
+              if (clS.action === "fatal") throw new Error(clS.message);
+              if (clS.action === "notfound") {
+                sawMissing = true;
+                if (clS.suggested && clS.suggested !== model) addModel(clS.suggested, true);
+              }
+              lastErr = new Error(clS.message);
+              break; // 다음 모델 시도
+            }
+            if (sErr && sErr.timeout) {
+              lastErr = new Error("응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.");
+              break;
+            }
+            if (sErr && sErr.streamApiError) {
+              lastErr = new Error(String(sErr.message || "스트림 오류").split("\n")[0].slice(0, 140));
+              break;
+            }
+            // 스트림을 읽지 못한 기술적 실패 → 같은 모델을 비스트리밍으로 다시 시도
+            if (sErr && sErr.partial && onText) { try { onText("", { reset: true }); } catch (eR) {} }
+            mode = "json";
+            attempt--;
+            continue;
+          }
+          var stext = (sv && sv.text) ? String(sv.text).trim() : "";
+          if (!stext) {
+            var sreason = (sv && sv.blockReason) || (sv && sv.finishReason) || "";
+            lastErr = new Error("응답이 비어 있어요" + (sreason ? " (" + sreason + ")" : "") +
+              (state.adult ? " — 필터에 걸렸을 수 있어요. 설정에서 OpenRouter/커스텀 API를 써 보세요." : ""));
+            break;
+          }
+          markModelSuccess(model);
+          return stext;
+        }
+
+        // ---- 비스트리밍(generateContent) 경로 · 스트림 폴백 ----
         var res, data;
         try {
           var fetched = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(state.geminiKey), {
@@ -1613,12 +1900,6 @@
 
         if (!res.ok) {
           var msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
-          if (res.status === 400 && /api key not valid|api_key_invalid|api key expired/i.test(msg)) {
-            throw new Error("Gemini API 키가 올바르지 않아요. 키를 다시 확인해 주세요.");
-          }
-          if (res.status === 401 || res.status === 403) {
-            throw new Error("Gemini API 키 권한 오류: " + String(msg).split("\n")[0].slice(0, 120));
-          }
           if (res.status === 400 && payload.safetySettings && /safety|threshold/i.test(msg)) {
             // safetySettings rejected -> retry once without them
             delete payload.safetySettings;
@@ -1628,15 +1909,13 @@
             delete payload.generationConfig.thinkingConfig;
             continue;
           }
-          if (isGeminiModelNotFound(res.status, msg)) {
+          var cl = geminiClassifyHttpError(res.status, msg);
+          if (cl.action === "fatal") throw new Error(cl.message);
+          if (cl.action === "notfound") {
             sawMissing = true;
-            var suggested = extractSuggestedGeminiModel(msg);
-            if (suggested && suggested !== model) addModel(suggested, true);
-            lastErr = new Error("Gemini 모델을 찾을 수 없어요: " + String(msg).split("\n")[0].slice(0, 140));
-            break;
+            if (cl.suggested && cl.suggested !== model) addModel(cl.suggested, true);
           }
-          if (res.status === 429) { lastErr = new Error("요청 한도에 걸렸어요. 잠시 후 다시 시도해 주세요."); break; }
-          lastErr = new Error(String(msg).split("\n")[0].slice(0, 140));
+          lastErr = new Error(cl.message);
           break;
         }
 
@@ -1650,13 +1929,7 @@
             (state.adult ? " — 필터에 걸렸을 수 있어요. 설정에서 OpenRouter/커스텀 API를 써 보세요." : ""));
           break;
         }
-        if (model !== override && state.geminiAutoModel !== model) {
-          state.geminiAutoModel = model;
-          lsSet(LS.GEMINI_AUTO_MODEL, model);
-        }
-        state.geminiLastModel = model;
-        updateGeminiModelStatus();
-        updateBadge();
+        markModelSuccess(model);
         return text;
       }
       // try the next fallback model
@@ -1730,6 +2003,193 @@
 
   function callAI(messages, ch, opts) {
     return state.provider === "openai" ? callOpenAI(messages, ch, opts) : callGemini(messages, ch, opts);
+  }
+
+  /* ================= Connection test (⚡ 연결 테스트) ================= */
+  var connTest = { busy: false, nonce: 0 };
+  var CONN_TEST_PROMPT = "연결 테스트야. 한국어로 '연결됨'이라고만 짧게 답해.";
+
+  function setConnTestResult(text, kind) {
+    var out = $("#connTestResult");
+    if (!out) return;
+    out.textContent = text;
+    out.className = "conn-test-result show" + (kind ? " " + kind : "");
+  }
+
+  async function testGeminiConnection() {
+    var key = state.geminiKey;
+    if (!key || key.length < 20) {
+      return { ok: false, error: "Gemini API 키를 먼저 붙여넣어 주세요 (AIza…로 시작)" };
+    }
+    var override = geminiBaseName(state.geminiModel);
+    var queue = [];
+    function push(m) { var n = geminiBaseName(m); if (n && queue.indexOf(n) < 0) queue.push(n); }
+    if (override) push(override);
+    if (state.geminiAutoModel && state.geminiAutoModel !== override) push(state.geminiAutoModel);
+    GEMINI_MODELS.forEach(push);
+
+    var startedAt = Date.now();
+    var deadline = startedAt + 20000;
+    var lastErr = "";
+    var contents = [{ role: "user", parts: [{ text: CONN_TEST_PROMPT }] }];
+
+    for (var i = 0; i < queue.length; i++) {
+      if (Date.now() >= deadline) break;
+      var model = queue[i];
+      var payload = { contents: contents, generationConfig: { temperature: 0, maxOutputTokens: 64 } };
+      if (model.indexOf("gemini-2.5") === 0) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      if (state.adult) {
+        payload.safetySettings = SAFETY_CATEGORIES.map(function (c) { return { category: c, threshold: "BLOCK_NONE" }; });
+      }
+      var mode = "stream";
+      for (var attempt = 0; attempt < 3; attempt++) {
+        var t0 = Date.now();
+        if (mode === "stream") {
+          var firstMs = 0;
+          try {
+            var sv = await streamGeminiOnce(model, payload, deadline, function (txt) {
+              if (!firstMs && txt) firstMs = Date.now() - t0;
+            });
+            var totalMs = Date.now() - t0;
+            var stext = String((sv && sv.text) || "").trim();
+            if (!stext) {
+              lastErr = "응답이 비어 있어요" + (sv && sv.blockReason ? " (" + sv.blockReason + ")" : "");
+              break;
+            }
+            return { ok: true, model: model, firstMs: firstMs || totalMs, totalMs: totalMs, stream: true, text: stext };
+          } catch (sErr) {
+            if (sErr && sErr.httpStatus) {
+              var smsg = String(sErr.message || "");
+              if (sErr.httpStatus === 400 && payload.safetySettings && /safety|threshold/i.test(smsg)) { delete payload.safetySettings; continue; }
+              if (sErr.httpStatus === 400 && payload.generationConfig.thinkingConfig && /thinking/i.test(smsg)) { delete payload.generationConfig.thinkingConfig; continue; }
+              var clS = geminiClassifyHttpError(sErr.httpStatus, smsg);
+              if (clS.action === "fatal") return { ok: false, error: clS.message };
+              if (clS.action === "notfound" && clS.suggested && queue.indexOf(clS.suggested) < 0) queue.splice(i + 1, 0, clS.suggested);
+              lastErr = clS.message;
+              break;
+            }
+            if (sErr && sErr.timeout) { lastErr = "응답 시간이 초과됐어요 (20초)"; break; }
+            if (sErr && sErr.streamApiError) { lastErr = String(sErr.message || "스트림 오류").split("\n")[0].slice(0, 140); break; }
+            // 스트림 기술 실패 → 비스트리밍으로 확인
+            mode = "json";
+            attempt--;
+            continue;
+          }
+        }
+        try {
+          var fetched = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }, 0, deadline);
+          var jms = Date.now() - t0;
+          if (!fetched.ok) {
+            var jmsg = (fetched.data && fetched.data.error && fetched.data.error.message) || ("HTTP " + fetched.status);
+            if (fetched.status === 400 && payload.safetySettings && /safety|threshold/i.test(jmsg)) { delete payload.safetySettings; continue; }
+            if (fetched.status === 400 && payload.generationConfig.thinkingConfig && /thinking/i.test(jmsg)) { delete payload.generationConfig.thinkingConfig; continue; }
+            var cl = geminiClassifyHttpError(fetched.status, jmsg);
+            if (cl.action === "fatal") return { ok: false, error: cl.message };
+            if (cl.action === "notfound" && cl.suggested && queue.indexOf(cl.suggested) < 0) queue.splice(i + 1, 0, cl.suggested);
+            lastErr = cl.message;
+            break;
+          }
+          var jcand = fetched.data && fetched.data.candidates && fetched.data.candidates[0];
+          var jtext = jcand && jcand.content && jcand.content.parts
+            ? jcand.content.parts.map(function (p) { return p.text || ""; }).join("").trim()
+            : "";
+          if (!jtext) { lastErr = "응답이 비어 있어요" + (jcand && jcand.finishReason ? " (" + jcand.finishReason + ")" : ""); break; }
+          return { ok: true, model: model, firstMs: jms, totalMs: jms, stream: false, text: jtext };
+        } catch (netErr) {
+          var timedOut = /시간이 초과|timeout|aborted/i.test(String((netErr && netErr.message) || netErr));
+          lastErr = timedOut ? "응답 시간이 초과됐어요" : "네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+          break;
+        }
+      }
+    }
+    return { ok: false, error: lastErr || "연결하지 못했어요" };
+  }
+
+  async function testOpenAIConnection() {
+    var base = (state.orBase || DEFAULT_OR_BASE).trim().replace(/\/+$/, "");
+    if (!/\/chat\/completions$/.test(base)) base += "/chat/completions";
+    var model = (state.orModel || DEFAULT_OR_MODEL).trim();
+    if (!state.orKey && !/localhost|127\.0\.0\.1/.test(base)) return { ok: false, error: "API 키를 먼저 입력해 주세요" };
+    var headers = { "Content-Type": "application/json" };
+    if (state.orKey) headers["Authorization"] = "Bearer " + state.orKey;
+    var body = {
+      model: model,
+      messages: [{ role: "user", content: CONN_TEST_PROMPT }],
+      temperature: 0,
+      max_tokens: 32,
+      stream: false
+    };
+    var t0 = Date.now();
+    try {
+      var f = await fetchJsonWithTimeout(base, { method: "POST", headers: headers, body: JSON.stringify(body) }, 20000);
+      var ms = Date.now() - t0;
+      if (!f.ok) {
+        var raw = (f.data && f.data.error && (f.data.error.message || f.data.error)) || ("HTTP " + f.status);
+        var msg = String(raw).slice(0, 170);
+        if (f.status === 401 || f.status === 403) return { ok: false, error: "API 키가 올바르지 않거나 권한이 없어요: " + msg };
+        if (f.status === 402) return { ok: false, error: "크레딧이 부족해요: " + msg };
+        if (f.status === 429) return { ok: false, error: "요청 한도에 걸렸어요. 잠시 후 다시 시도해 주세요." };
+        if (f.status === 404) return { ok: false, error: "모델 또는 엔드포인트를 찾을 수 없어요: " + msg };
+        return { ok: false, error: msg };
+      }
+      var choice = f.data && f.data.choices && f.data.choices[0];
+      var text = choice && choice.message ? choice.message.content : "";
+      if (Array.isArray(text)) text = text.map(function (p) { return p.text || ""; }).join("");
+      text = String(text || "").trim();
+      if (!text) return { ok: false, error: "응답이 비어 있어요." + (choice && choice.finish_reason ? " (" + choice.finish_reason + ")" : "") };
+      return { ok: true, model: model, firstMs: ms, totalMs: ms, stream: false, text: text };
+    } catch (e) {
+      var timedOut = /시간이 초과|timeout|aborted/i.test(String((e && e.message) || e));
+      return { ok: false, error: timedOut ? "응답 시간이 초과됐어요" : "API 서버에 연결하지 못했어요. 엔드포인트와 인터넷 연결을 확인해 주세요." };
+    }
+  }
+
+  async function runConnTest() {
+    if (connTest.busy) return;
+    capturePaneInputs();
+    var nonce = ++connTest.nonce;
+    connTest.busy = true;
+    var btn = $("#connTestBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "⏱ 연결 확인 중…"; }
+    setConnTestResult("연결을 확인하고 있어요…", "");
+    var res;
+    try {
+      res = state.provider === "openai" ? await testOpenAIConnection() : await testGeminiConnection();
+    } catch (e) {
+      res = { ok: false, error: (e && e.message) ? e.message : String(e) };
+    }
+    if (nonce !== connTest.nonce) return;
+    connTest.busy = false;
+    var btn2 = $("#connTestBtn");
+    if (btn2) { btn2.disabled = false; btn2.textContent = "⚡ 연결 테스트"; }
+    if (res.ok) {
+      var secs = (res.totalMs / 1000).toFixed(1) + "초";
+      var line = "✅ 연결 성공 · 모델 " + res.model + " · 응답 " + secs;
+      if (res.stream && res.firstMs && res.totalMs - res.firstMs >= 300) {
+        line += " (첫 응답 " + (res.firstMs / 1000).toFixed(1) + "초)";
+      }
+      var preview = String(res.text || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (preview) line += " · \"" + preview + "\"";
+      setConnTestResult(line, "ok");
+      if (state.provider === "gemini") {
+        var ov = geminiBaseName(state.geminiModel);
+        state.geminiLastModel = res.model;
+        if (ov !== res.model && state.geminiAutoModel !== res.model) {
+          state.geminiAutoModel = res.model;
+          lsSet(LS.GEMINI_AUTO_MODEL, res.model);
+        }
+        updateGeminiModelStatus();
+        updateBadge();
+      }
+      toast("연결 테스트 성공 ⚡");
+    } else {
+      setConnTestResult("❌ 연결 실패 · " + (res.error || "알 수 없는 오류"), "err");
+      toast("연결 테스트에 실패했어요");
+    }
   }
 
   function cleanReply(t) {
@@ -2355,13 +2815,37 @@
 
     state.error = null;
     state.generating = sess.id;
+    state.streamingText = "";
     renderStream();
+
+    var streamPaintTimer = 0;
+    function paintStream() {
+      streamPaintTimer = 0;
+      if (state.generating !== sess.id) return;
+      var cur = currentSession();
+      if (!cur || cur.id !== sess.id) return;
+      if (state.streamingText && updateStreamingBubble(ch)) return;
+      // 아직 스트리밍 말풍선이 없으면(첫 조각 도착 등) 전체를 다시 그려 말풍선을 만든다
+      renderStream();
+    }
+    function onStreamText(full, meta) {
+      if (state.generating !== sess.id) return;
+      if (meta && meta.reset) {
+        state.streamingText = "";
+        renderStream();
+        return;
+      }
+      state.streamingText = String(full || "");
+      if (!streamPaintTimer) streamPaintTimer = setTimeout(paintStream, 35);
+    }
 
     try {
       var reply;
       var useApi = !forceDemo && getMode() === "api";
       if (useApi) {
-        reply = await callAI(sess.messages, ch, { timeoutMs: AI_TIMEOUT_MS });
+        reply = state.provider === "gemini"
+          ? await callAI(sess.messages, ch, { timeoutMs: AI_TIMEOUT_MS, onText: onStreamText })
+          : await callAI(sess.messages, ch, { timeoutMs: AI_TIMEOUT_MS });
       } else {
         await sleep(600 + Math.random() * 500);
         reply = demoReply(ch, last.text);
@@ -2377,6 +2861,8 @@
     } catch (e) {
       state.error = (e && e.message) ? e.message : String(e);
     } finally {
+      if (streamPaintTimer) { clearTimeout(streamPaintTimer); streamPaintTimer = 0; }
+      state.streamingText = "";
       state.generating = null;
       renderStream();
       renderDrawerIfOpen();
@@ -2696,6 +3182,9 @@
   function renderProvPane() {
     var pane = $("#provPane");
     if (!pane) return;
+    // 다시 그릴 때는 진행 중이던 연결 테스트 결과를 버린다.
+    connTest.nonce++;
+    connTest.busy = false;
     if (state.provider === "gemini") {
       pane.innerHTML =
         '<ol class="steps">' +
@@ -2711,6 +3200,8 @@
         '<label class="field-label" for="geminiModelInput">Gemini 모델 (선택 · 비워 두면 자동)</label>' +
         '<input id="geminiModelInput" class="field" value="' + escAttr(state.geminiModel) + '" placeholder="자동 (예: ' + escAttr(GEMINI_MODELS[0]) + ')" spellcheck="false" autocomplete="off">' +
         '<p class="fine" id="geminiModelStatus"></p>' +
+        '<div class="conn-test-row"><button type="button" class="btn ghost sm" id="connTestBtn">⚡ 연결 테스트</button></div>' +
+        '<div class="conn-test-result" id="connTestResult" aria-live="polite"></div>' +
         '<p class="fine">무료 한도 내에서 최신 모델(' + esc(GEMINI_MODELS.join(" → ")) + ') 순으로 시도하고, 모델이 없어지면 사용 가능한 최신 모델을 자동으로 찾아 이어서 대화해요. 키는 이 기기의 localStorage에만 저장되고 Google API 호출에만 쓰여요.</p>';
 
       updateGeminiModelStatus();
@@ -2745,6 +3236,8 @@
         '<div class="chip-row">' +
           MODEL_CHIPS.map(function (m) { return '<button type="button" class="model-chip" data-model="' + escAttr(m) + '">' + esc(m) + '</button>'; }).join("") +
         '</div>' +
+        '<div class="conn-test-row"><button type="button" class="btn ghost sm" id="connTestBtn">⚡ 연결 테스트</button></div>' +
+        '<div class="conn-test-result" id="connTestResult" aria-live="polite"></div>' +
         '<p class="fine">키와 설정은 이 기기의 브라우저(localStorage)에만 저장돼요. 브라우저에서 CORS를 허용하는 엔드포인트(OpenRouter 등)여야 동작해요.</p>';
 
       var inp2 = $("#orKeyInput"), tg2 = $("#orKeyToggle");
@@ -2760,6 +3253,8 @@
         };
       });
     }
+    var ctBtn = $("#connTestBtn");
+    if (ctBtn) ctBtn.onclick = function () { runConnTest(); };
   }
 
   function saveProviderSettings() {
