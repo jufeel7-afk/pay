@@ -345,7 +345,11 @@
     border-radius: 22px 22px 0 0;
     padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -20px 60px rgba(0, 0, 0, .6); animation: sheetUp .22s ease;
+    scrollbar-width: thin; scrollbar-color: #2f3750 transparent;
   }
+  .modal-sheet::-webkit-scrollbar { width: 6px; }
+  .modal-sheet::-webkit-scrollbar-track { background: transparent; }
+  .modal-sheet::-webkit-scrollbar-thumb { background: #2f3750; border-radius: 4px; }
   @keyframes sheetUp { from { transform: translateY(30px); opacity: .4; } to { transform: none; opacity: 1; } }
   .sheet-grip { width: 40px; height: 4px; border-radius: 4px; background: #3a4258; margin: 2px auto 14px; }
   .modal-sheet h2 { font-size: 17px; font-weight: 800; margin: 0 0 8px; display: flex; align-items: center; gap: 7px; }
