@@ -593,6 +593,8 @@
   /* ================= Constants & storage keys ================= */
   var LS = {
     GEMINI_KEY: "story_chat_gemini_key",
+    GEMINI_MODEL: "story_chat_gemini_model",
+    GEMINI_AUTO_MODEL: "story_chat_gemini_auto_model",
     PROVIDER: "story_chat_provider",
     OR_KEY: "story_chat_openrouter_key",
     OR_BASE: "story_chat_openrouter_base",
@@ -612,7 +614,7 @@
     "mistralai/mistral-small-3.2-24b-instruct",
     "thedrummer/rocinante-12b"
   ];
-  var GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  var GEMINI_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-2.5-flash"];
   var SAFETY_CATEGORIES = [
     "HARM_CATEGORY_HARASSMENT",
     "HARM_CATEGORY_HATE_SPEECH",
@@ -681,6 +683,9 @@
     sessions: [],
     active: { charId: null, sessionId: null },
     geminiKey: "",
+    geminiModel: "",
+    geminiAutoModel: "",
+    geminiLastModel: "",
     provider: "gemini",
     orKey: "",
     orBase: DEFAULT_OR_BASE,
@@ -735,6 +740,9 @@
   /* ================= Data helpers ================= */
   function loadState() {
     state.geminiKey = lsGet(LS.GEMINI_KEY) || "";
+    state.geminiModel = lsGet(LS.GEMINI_MODEL) || "";
+    state.geminiAutoModel = lsGet(LS.GEMINI_AUTO_MODEL) || "";
+    state.geminiLastModel = "";
     state.provider = lsGet(LS.PROVIDER) === "openai" ? "openai" : "gemini";
     state.orKey = lsGet(LS.OR_KEY) || "";
     state.orBase = lsGet(LS.OR_BASE) || DEFAULT_OR_BASE;
@@ -848,7 +856,7 @@
     $("#apiBadgeText").textContent = label;
     $("#apiBadgeTick").textContent = mode === "api" ? "✓" : "✦";
     b.title = mode === "api"
-      ? "AI 연결됨 (" + (state.provider === "gemini" ? "Gemini" : "OpenRouter/커스텀") + ") · 탭하여 설정"
+      ? "AI 연결됨 (" + (state.provider === "gemini" ? "Gemini · " + geminiModelLabel() : "OpenRouter/커스텀") + ") · 탭하여 설정"
       : "데모 체험 모드 · 탭하여 AI 설정";
     var ds = $("#drawerApiState");
     if (ds) ds.textContent = mode === "api" ? (state.provider === "gemini" ? "Gemini" : "커스텀 API") : "데모";
@@ -1099,13 +1107,125 @@
     return out;
   }
 
+  function geminiBaseName(name) { return String(name || "").replace(/^models\//, "").trim(); }
+
+  function parseGeminiVersion(name) {
+    var m = /gemini-(\d+)(?:\.(\d+))?/i.exec(String(name || ""));
+    return m ? [parseInt(m[1], 10) || 0, parseInt(m[2], 10) || 0] : [0, 0];
+  }
+  function geminiModelScore(name) {
+    var v = parseGeminiVersion(name);
+    var score = v[0] * 1000 + v[1];
+    var l = String(name || "").toLowerCase();
+    if (/flash/.test(l)) score += 40;
+    else if (/pro/.test(l)) score += 10;
+    if (/preview|experimental|-exp\b/.test(l)) score -= 5;
+    if (/lite|thinking/.test(l)) score -= 30;
+    return score;
+  }
+  function isTextGeminiModel(name) {
+    var l = String(name || "").toLowerCase();
+    if (!/^gemini/.test(l)) return false;
+    return !/(embedding|embed|aqa|imagen|veo|tts|audio|live|realtime|image|robotics|computer-use|deep-research)/.test(l);
+  }
+  function pickBestGeminiModel(models) {
+    var names = [];
+    (models || []).forEach(function (m) {
+      var name = geminiBaseName(typeof m === "string" ? m : (m && m.name) || "");
+      if (!isTextGeminiModel(name)) return;
+      if (m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf("generateContent") < 0) return;
+      if (names.indexOf(name) < 0) names.push(name);
+    });
+    if (!names.length) return "";
+    var flash = names.filter(function (n) { return /flash/i.test(n); });
+    var pool = flash.length ? flash : names;
+    pool.sort(function (a, b) { return geminiModelScore(b) - geminiModelScore(a); });
+    return pool[0] || "";
+  }
+  function extractSuggestedGeminiModel(msg) {
+    var s = String(msg || "");
+    var m = /use\s+(?:models\/)?(gemini-[a-z0-9][a-z0-9._-]*)/i.exec(s);
+    if (m) return geminiBaseName(m[1]);
+    m = /models\/(gemini-[a-z0-9][a-z0-9._-]*)/i.exec(s);
+    return m ? geminiBaseName(m[1]) : "";
+  }
+  function isGeminiModelNotFound(status, msg) {
+    if (status === 404) return true;
+    return /no longer available|not found|not supported for|is not supported|deprecated|unsupported model|model.*not available/i.test(String(msg || ""));
+  }
+  function geminiModelLabel() {
+    var override = geminiBaseName(state.geminiModel);
+    if (state.geminiLastModel) return state.geminiLastModel;
+    if (override) return override;
+    if (state.geminiAutoModel) return state.geminiAutoModel;
+    return "자동";
+  }
+  function updateGeminiModelStatus() {
+    var el = $("#geminiModelStatus");
+    if (!el) return;
+    var override = geminiBaseName(state.geminiModel);
+    var text = "";
+    if (state.geminiLastModel) {
+      text = "최근 응답 모델: " + state.geminiLastModel + (override && override === state.geminiLastModel ? " (직접 지정)" : " (자동 선택)");
+    } else if (override) {
+      text = "직접 지정한 모델: " + override + " · 응답이 없으면 자동으로 최신 모델을 찾아요.";
+    } else if (state.geminiAutoModel) {
+      text = "자동 선택된 모델: " + state.geminiAutoModel + " · 다음 대화부터 이 모델을 먼저 써요.";
+    } else {
+      text = "모델 자동 선택: " + GEMINI_MODELS[0] + "부터 시도하고, 모델이 바뀌면 사용 가능한 최신 모델을 찾아 자동으로 연결해요.";
+    }
+    el.textContent = text;
+  }
+  async function fetchGeminiModelList() {
+    try {
+      var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(state.geminiKey), { method: "GET" });
+      if (!res.ok) return [];
+      var data = await res.json();
+      return (data && Array.isArray(data.models)) ? data.models : [];
+    } catch (e) { return []; }
+  }
+
   async function callGemini(messages, ch) {
     var contents = buildGeminiContents(messages, ch);
     var sys = buildSystemPrompt(ch);
     var lastErr = null;
+    var tried = {};
+    var queue = [];
+    var discovered = false;
+    var sawMissing = false;
+    var override = geminiBaseName(state.geminiModel);
 
-    for (var mi = 0; mi < GEMINI_MODELS.length; mi++) {
-      var model = GEMINI_MODELS[mi];
+    function addModel(name, front) {
+      var n = geminiBaseName(name);
+      if (!n || tried[n] || queue.indexOf(n) >= 0) return;
+      if (front) queue.unshift(n); else queue.push(n);
+    }
+
+    if (override) addModel(override);
+    if (state.geminiAutoModel && state.geminiAutoModel !== override) addModel(state.geminiAutoModel);
+    GEMINI_MODELS.forEach(function (m) { addModel(m); });
+
+    while (true) {
+      if (!queue.length) {
+        if (sawMissing && !discovered) {
+          discovered = true;
+          var list = await fetchGeminiModelList();
+          var before = queue.length;
+          var best = pickBestGeminiModel(list);
+          if (best) addModel(best, true);
+          var ranked = list.map(function (m) { return geminiBaseName(typeof m === "string" ? m : (m && m.name) || ""); })
+            .filter(function (n) { return n && isTextGeminiModel(n); })
+            .sort(function (a, b) { return geminiModelScore(b) - geminiModelScore(a); });
+          ranked.slice(0, 6).forEach(function (n) { addModel(n); });
+          if (queue.length > before) continue;
+        }
+        break;
+      }
+
+      var model = queue.shift();
+      if (!model || tried[model]) continue;
+      tried[model] = true;
+
       var genCfg = { temperature: 0.92, topP: 0.95, maxOutputTokens: 1000 };
       if (model.indexOf("gemini-2.5") === 0) genCfg.thinkingConfig = { thinkingBudget: 0 };
       var payload = {
@@ -1152,6 +1272,13 @@
             delete payload.generationConfig.thinkingConfig;
             continue;
           }
+          if (isGeminiModelNotFound(res.status, msg)) {
+            sawMissing = true;
+            var suggested = extractSuggestedGeminiModel(msg);
+            if (suggested && suggested !== model) addModel(suggested, true);
+            lastErr = new Error("Gemini 모델을 찾을 수 없어요: " + String(msg).split("\n")[0].slice(0, 140));
+            break;
+          }
           if (res.status === 429) { lastErr = new Error("요청 한도에 걸렸어요. 잠시 후 다시 시도해 주세요."); break; }
           lastErr = new Error(String(msg).split("\n")[0].slice(0, 140));
           break;
@@ -1167,6 +1294,13 @@
             (state.adult ? " — 필터에 걸렸을 수 있어요. 설정에서 OpenRouter/커스텀 API를 써 보세요." : ""));
           break;
         }
+        if (model !== override && state.geminiAutoModel !== model) {
+          state.geminiAutoModel = model;
+          lsSet(LS.GEMINI_AUTO_MODEL, model);
+        }
+        state.geminiLastModel = model;
+        updateGeminiModelStatus();
+        updateBadge();
         return text;
       }
       // try the next fallback model
@@ -1632,6 +1766,8 @@
     if (k) state.orKey = k.value.trim();
     var m = $("#orModelInput");
     if (m) state.orModel = m.value.trim() || DEFAULT_OR_MODEL;
+    var gm = $("#geminiModelInput");
+    if (gm) state.geminiModel = gm.value.trim();
   }
 
   function renderProvPane() {
@@ -1649,13 +1785,22 @@
           '<input id="geminiKeyInput" class="field" type="password" value="' + escAttr(state.geminiKey) + '" placeholder="AIza..." autocomplete="off" spellcheck="false">' +
           '<button id="geminiKeyToggle" type="button">보기</button>' +
         '</div>' +
-        '<p class="fine">무료 한도 내에서 gemini-2.5-flash → gemini-2.0-flash 순으로 사용해요. 키는 이 기기의 localStorage에만 저장되고 Google API 호출에만 쓰여요.</p>';
+        '<label class="field-label" for="geminiModelInput">Gemini 모델 (선택 · 비워 두면 자동)</label>' +
+        '<input id="geminiModelInput" class="field" value="' + escAttr(state.geminiModel) + '" placeholder="자동 (예: ' + escAttr(GEMINI_MODELS[0]) + ')" spellcheck="false" autocomplete="off">' +
+        '<p class="fine" id="geminiModelStatus"></p>' +
+        '<p class="fine">무료 한도 내에서 최신 모델(' + esc(GEMINI_MODELS.join(" → ")) + ') 순으로 시도하고, 모델이 없어지면 사용 가능한 최신 모델을 자동으로 찾아 이어서 대화해요. 키는 이 기기의 localStorage에만 저장되고 Google API 호출에만 쓰여요.</p>';
 
+      updateGeminiModelStatus();
       var inp = $("#geminiKeyInput"), tg = $("#geminiKeyToggle");
       if (tg && inp) tg.onclick = function () {
         var show = inp.type === "password";
         inp.type = show ? "text" : "password";
         tg.textContent = show ? "숨기기" : "보기";
+      };
+      var gmInp = $("#geminiModelInput");
+      if (gmInp) gmInp.oninput = function () {
+        state.geminiModel = gmInp.value.trim();
+        updateGeminiModelStatus();
       };
     } else {
       pane.innerHTML =
@@ -1698,7 +1843,9 @@
     capturePaneInputs();
     if (state.provider === "gemini") {
       if (!state.geminiKey || state.geminiKey.length < 20) { toast("Gemini API 키를 붙여넣어 주세요"); return; }
+      state.geminiModel = geminiBaseName(state.geminiModel);
       lsSet(LS.GEMINI_KEY, state.geminiKey);
+      lsSet(LS.GEMINI_MODEL, state.geminiModel);
     } else {
       if (!state.orBase) state.orBase = DEFAULT_OR_BASE;
       if (!state.orKey && !/localhost|127\.0\.0\.1/.test(state.orBase)) { toast("API 키를 입력해 주세요"); return; }
@@ -2179,8 +2326,8 @@
 
   function resetAllData() {
     if (!confirm("저장된 모든 대화, 직접 만든 캐릭터, 업로드한 이미지, API 키와 설정을 지울까요? 되돌릴 수 없어요.")) return;
-    [LS.GEMINI_KEY, LS.PROVIDER, LS.OR_KEY, LS.OR_BASE, LS.OR_MODEL, LS.ADULT, LS.ADULT_ACK, LS.CHARS, LS.SESS, LS.ACTIVE, LS.DEMO, LS.WELCOME].forEach(lsDel);
-    state.geminiKey = ""; state.provider = "gemini"; state.orKey = ""; state.orBase = DEFAULT_OR_BASE; state.orModel = DEFAULT_OR_MODEL;
+    [LS.GEMINI_KEY, LS.GEMINI_MODEL, LS.GEMINI_AUTO_MODEL, LS.PROVIDER, LS.OR_KEY, LS.OR_BASE, LS.OR_MODEL, LS.ADULT, LS.ADULT_ACK, LS.CHARS, LS.SESS, LS.ACTIVE, LS.DEMO, LS.WELCOME].forEach(lsDel);
+    state.geminiKey = ""; state.geminiModel = ""; state.geminiAutoModel = ""; state.geminiLastModel = ""; state.provider = "gemini"; state.orKey = ""; state.orBase = DEFAULT_OR_BASE; state.orModel = DEFAULT_OR_MODEL;
     state.adult = false; state.demo = false; state.error = null; state.generating = null;
     state.chars = makePresets();
     state.sessions = [];
