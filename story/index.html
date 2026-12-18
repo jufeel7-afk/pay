@@ -680,6 +680,8 @@
     "thedrummer/rocinante-12b"
   ];
   var GEMINI_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-2.5-flash"];
+  var AI_TIMEOUT_MS = 25000;
+  var SUG_REFRESH_TIMEOUT_MS = 12000;
   var SAFETY_CATEGORIES = [
     "HARM_CATEGORY_HARASSMENT",
     "HARM_CATEGORY_HATE_SPEECH",
@@ -759,6 +761,7 @@
     demo: false,
     suggestionsEnabled: true,
     sugLoading: false,
+    sugStartedAt: 0,
     sugNonce: 0,
     generating: null,
     error: null
@@ -778,6 +781,55 @@
     return esc(s).replace(/"/g, "&quot;");
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function withTimeout(promise, ms, label) {
+    if (!(ms > 0)) return Promise.resolve(promise);
+    var timer = null;
+    var timeout = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        reject(new Error((label || "요청") + " 시간이 초과됐어요"));
+      }, ms);
+    });
+    return Promise.race([Promise.resolve(promise), timeout]).then(
+      function (v) { if (timer) clearTimeout(timer); return v; },
+      function (e) { if (timer) clearTimeout(timer); throw e; }
+    );
+  }
+  // fetch + 본문 읽기 전체를 AbortController 타임아웃으로 감싼다.
+  // 모바일에서 연결이 끊기거나 응답이 멈춰도 absolute deadline 안에 항상 settle 된다.
+  function fetchJsonWithTimeout(url, options, timeoutMs, deadlineAt) {
+    options = options || {};
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    if (ctrl) options.signal = ctrl.signal;
+    var limit = timeoutMs > 0 ? timeoutMs : 0;
+    if (deadlineAt) {
+      var remain = deadlineAt - Date.now();
+      if (remain <= 0) return Promise.reject(new Error("요청 시간이 초과됐어요"));
+      limit = limit > 0 ? Math.min(limit, remain) : remain;
+    }
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = null;
+      function finish(err, value) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (err) reject(err); else resolve(value);
+      }
+      if (limit > 0) {
+        timer = setTimeout(function () {
+          try { if (ctrl) ctrl.abort(); } catch (e) {}
+          finish(new Error("요청 시간이 초과됐어요"));
+        }, limit);
+      }
+      fetch(url, options).then(function (res) {
+        return res.text().then(function (txt) {
+          var data = {};
+          try { if (txt) data = JSON.parse(txt); } catch (e) {}
+          finish(null, { ok: res.ok, status: res.status, data: data });
+        });
+      }).catch(function (err) { finish(err); });
+    });
+  }
   function randomId(prefix) {
     return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
@@ -836,6 +888,18 @@
     var sessions = null;
     try { sessions = JSON.parse(lsGet(LS.SESS) || "null"); } catch (e) {}
     state.sessions = Array.isArray(sessions) ? sessions : [];
+    // 로딩 상태는 저장하지 않는다. 예전·손상된 데이터에 남아 있으면 정리하고, 망가진 추천 목록은 버려 로컬 추천으로 대체한다.
+    state.sessions.forEach(function (s) {
+      if (!s || typeof s !== "object") return;
+      if (s.sugLoading !== undefined) delete s.sugLoading;
+      if (s.sugRefreshing !== undefined) delete s.sugRefreshing;
+      if (!Array.isArray(s.suggestions)) { delete s.suggestions; delete s.suggestionsFor; return; }
+      var cleaned = s.suggestions.map(function (x) { return cleanSuggestionText(x); })
+        .filter(function (x) { return x && !/<\/?suggestions/i.test(x); }).slice(0, 3);
+      if (cleaned.length === 3) s.suggestions = cleaned;
+      else { delete s.suggestions; delete s.suggestionsFor; }
+      if (typeof s.suggestionsFor !== "number") delete s.suggestionsFor;
+    });
 
     var active = null;
     try { active = JSON.parse(lsGet(LS.ACTIVE) || "null"); } catch (e) {}
@@ -1255,16 +1319,19 @@
     }
     el.textContent = text;
   }
-  async function fetchGeminiModelList() {
+  async function fetchGeminiModelList(deadlineAt) {
     try {
-      var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(state.geminiKey), { method: "GET" });
-      if (!res.ok) return [];
-      var data = await res.json();
+      var r = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(state.geminiKey), { method: "GET" }, 8000, deadlineAt);
+      if (!r.ok) return [];
+      var data = r.data;
       return (data && Array.isArray(data.models)) ? data.models : [];
     } catch (e) { return []; }
   }
 
-  async function callGemini(messages, ch) {
+  async function callGemini(messages, ch, opts) {
+    opts = opts || {};
+    var timeoutMs = opts.timeoutMs > 0 ? opts.timeoutMs : AI_TIMEOUT_MS;
+    var deadline = opts.deadline || (Date.now() + timeoutMs);
     var contents = buildGeminiContents(messages, ch);
     var sys = buildSystemPrompt(ch);
     var lastErr = null;
@@ -1285,10 +1352,14 @@
     GEMINI_MODELS.forEach(function (m) { addModel(m); });
 
     while (true) {
+      if (Date.now() >= deadline) {
+        lastErr = lastErr || new Error("응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.");
+        break;
+      }
       if (!queue.length) {
         if (sawMissing && !discovered) {
           discovered = true;
-          var list = await fetchGeminiModelList();
+          var list = await fetchGeminiModelList(deadline);
           var before = queue.length;
           var best = pickBestGeminiModel(list);
           if (best) addModel(best, true);
@@ -1323,16 +1394,20 @@
         attempt++;
         var res, data;
         try {
-          res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(state.geminiKey), {
+          var fetched = await fetchJsonWithTimeout("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(state.geminiKey), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
-          });
+          }, 0, deadline);
+          res = { ok: fetched.ok, status: fetched.status };
+          data = fetched.data || {};
         } catch (netErr) {
-          lastErr = new Error("네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
+          var timedOut = /시간이 초과|timeout|aborted/i.test(String((netErr && netErr.message) || netErr));
+          lastErr = new Error(timedOut
+            ? "응답 시간이 초과됐어요. 인터넷 연결을 확인하고 다시 시도해 주세요."
+            : "네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
           break;
         }
-        try { data = await res.json(); } catch (e2) { data = {}; }
 
         if (!res.ok) {
           var msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
@@ -1406,7 +1481,10 @@
     return out;
   }
 
-  async function callOpenAI(messages, ch) {
+  async function callOpenAI(messages, ch, opts) {
+    opts = opts || {};
+    var timeoutMs = opts.timeoutMs > 0 ? opts.timeoutMs : AI_TIMEOUT_MS;
+    var deadline = opts.deadline || (Date.now() + timeoutMs);
     var base = (state.orBase || DEFAULT_OR_BASE).trim().replace(/\/+$/, "");
     if (!/\/chat\/completions$/.test(base)) base += "/chat/completions";
     var body = {
@@ -1421,11 +1499,15 @@
 
     var res, data;
     try {
-      res = await fetch(base, { method: "POST", headers: headers, body: JSON.stringify(body) });
+      var fetched = await fetchJsonWithTimeout(base, { method: "POST", headers: headers, body: JSON.stringify(body) }, 0, deadline);
+      res = { ok: fetched.ok, status: fetched.status };
+      data = fetched.data || {};
     } catch (netErr) {
-      throw new Error("API 서버에 연결하지 못했어요. 엔드포인트와 인터넷 연결을 확인해 주세요.");
+      var timedOut = /시간이 초과|timeout|aborted/i.test(String((netErr && netErr.message) || netErr));
+      throw new Error(timedOut
+        ? "응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요."
+        : "API 서버에 연결하지 못했어요. 엔드포인트와 인터넷 연결을 확인해 주세요.");
     }
-    try { data = await res.json(); } catch (e) { data = {}; }
 
     if (!res.ok) {
       var raw = (data && data.error && (data.error.message || data.error)) || ("HTTP " + res.status);
@@ -1444,8 +1526,8 @@
     return text;
   }
 
-  function callAI(messages, ch) {
-    return state.provider === "openai" ? callOpenAI(messages, ch) : callGemini(messages, ch);
+  function callAI(messages, ch, opts) {
+    return state.provider === "openai" ? callOpenAI(messages, ch, opts) : callGemini(messages, ch, opts);
   }
 
   function cleanReply(t) {
@@ -1725,7 +1807,15 @@
       scroll.innerHTML = '<span class="sug-placeholder">' + esc(ch.name) + '의 답을 기다리는 중…</span>';
       return;
     }
-    var list = getActiveSuggestions(sess, ch);
+    var list;
+    try {
+      list = getActiveSuggestions(sess, ch);
+    } catch (e) {
+      try { list = localSuggestions(ch, sess, null, "render-fallback"); } catch (e2) { list = []; }
+    }
+    if (!Array.isArray(list) || !list.length) {
+      try { list = localSuggestions(ch, sess, null, "render-fallback"); } catch (e3) { list = []; }
+    }
     var key = sess.id + ":" + sess.messages.length + ":" + list.join("|");
     if (scroll.getAttribute("data-key") !== key) {
       scroll.setAttribute("data-key", key);
@@ -1751,14 +1841,14 @@
     autoGrow();
     sendMessage();
   }
-  function fetchFreshSuggestionsFromAI(sess, ch, current) {
+  function fetchFreshSuggestionsFromAI(sess, ch, current, timeoutMs) {
     var ask = "지금까지의 이야기 흐름에 어울리도록, 사용자가 다음 턴에 보낼 만한 짧고 자연스러운 한국어 답변·행동 3가지를 서로 다른 방향으로 새로 제안해.";
     if (current && current.length) ask += "\n이미 보여 준 추천과는 다른 아이디어여야 한다: " + current.join(" / ");
     if (state.adult) ask += "\n성인 모드이므로 장면 흐름에 맞는 로맨틱하고 대담한 선택지도 하나 포함해.";
     ask += "\n설명 없이 아래 형식만 정확히 출력해. 대사는 큰따옴표, 행동은 *...*로 쓴다.\n<suggestions>[\"옵션1\", \"옵션2\", \"옵션3\"]</suggestions>";
     var temp = (sess.messages || []).slice();
     temp.push({ role: "user", text: ask, t: Date.now() });
-    return callAI(temp, ch).then(function (raw) {
+    return callAI(temp, ch, { timeoutMs: timeoutMs || SUG_REFRESH_TIMEOUT_MS }).then(function (raw) {
       var parsed = extractSuggestions(raw);
       var list = parsed.suggestions || [];
       if (!list.length) list = parseSuggestionList(raw);
@@ -1767,51 +1857,90 @@
   }
   function refreshSuggestions() {
     if (state.generating) { toast("답을 쓰는 중이에요. 잠시 후 다시 시도해 주세요"); return Promise.resolve(); }
-    if (state.sugLoading) return Promise.resolve();
+    if (state.sugLoading) {
+      // 안전장치: 어떤 이유로든 로딩 표시가 제한 시간을 넘겨 남아 있으면 풀어 준다.
+      if (state.sugStartedAt && Date.now() - state.sugStartedAt > SUG_REFRESH_TIMEOUT_MS + 3000) {
+        state.sugLoading = false;
+      } else {
+        return Promise.resolve();
+      }
+    }
     var sess = currentSession(), ch = currentChar();
     if (!sess || !ch) return Promise.resolve();
     if (!state.suggestionsEnabled) setSuggestionsEnabled(true, true);
     state.sugLoading = true;
+    state.sugStartedAt = Date.now();
+    var startedAt = state.sugStartedAt;
     state.sugNonce = (state.sugNonce || 0) + 1;
-    renderSuggestions();
-    var current = getActiveSuggestions(sess, ch);
     var nonce = state.sugNonce;
     var useApi = getMode() === "api";
+    try { renderSuggestions(); } catch (e0) {}
     return (async function () {
+      var current = [];
       var fresh = [];
       var apiOk = false;
+      var timedOut = false;
       try {
+        try { current = getActiveSuggestions(sess, ch) || []; } catch (e1) { current = []; }
         if (useApi) {
-          fresh = await fetchFreshSuggestionsFromAI(sess, ch, current);
-          apiOk = fresh.length > 0;
+          var budget = Math.max(1500, SUG_REFRESH_TIMEOUT_MS - (Date.now() - startedAt));
+          try {
+            fresh = await withTimeout(fetchFreshSuggestionsFromAI(sess, ch, current, budget), budget + 250, "AI 추천");
+            apiOk = !!(fresh && fresh.length);
+          } catch (e2) {
+            timedOut = /시간이 초과|timeout/i.test(String((e2 && e2.message) || e2));
+            fresh = [];
+            apiOk = false;
+          }
         } else {
           await sleep(420 + Math.random() * 320);
           fresh = localSuggestions(ch, sess, current, "refresh-" + nonce);
         }
-      } catch (e) {
-        fresh = [];
-      }
-      var curated = [];
-      (fresh || []).forEach(function (raw) {
-        var s = cleanSuggestionText(raw);
-        if (!s || /<\/?suggestions/i.test(s)) return;
-        if (current.indexOf(s) >= 0 || curated.indexOf(s) >= 0) return;
-        curated.push(s);
-      });
-      if (curated.length < 3) {
-        var alt = localSuggestions(ch, sess, current.concat(curated), "refresh-fill-" + nonce);
-        for (var i = 0; i < alt.length && curated.length < 3; i++) {
-          if (current.indexOf(alt[i]) < 0 && curated.indexOf(alt[i]) < 0) curated.push(alt[i]);
+        var curated = [];
+        (fresh || []).forEach(function (raw) {
+          var s = cleanSuggestionText(raw);
+          if (!s || /<\/?suggestions/i.test(s)) return;
+          if (current.indexOf(s) >= 0 || curated.indexOf(s) >= 0) return;
+          curated.push(s);
+        });
+        if (curated.length < 3) {
+          var alt = localSuggestions(ch, sess, current.concat(curated), "refresh-fill-" + nonce);
+          for (var i = 0; i < alt.length && curated.length < 3; i++) {
+            if (current.indexOf(alt[i]) < 0 && curated.indexOf(alt[i]) < 0) curated.push(alt[i]);
+          }
         }
+        if (!curated.length) curated = localSuggestions(ch, sess, null, "refresh-fallback-" + nonce);
+        sess.suggestions = curated.slice(0, 3);
+        sess.suggestionsFor = sess.messages.length;
+        sess.sugRefreshedAt = Date.now();
+        saveSessions();
+      } catch (e3) {
+        // 어느 단계에서 실패해도 로컬 추천 3개로 깔끔하게 복구한다.
+        apiOk = false;
+        try {
+          var fallback = localSuggestions(ch, sess, null, "refresh-fallback-" + nonce);
+          sess.suggestions = fallback.slice(0, 3);
+          sess.suggestionsFor = sess.messages.length;
+          sess.sugRefreshedAt = Date.now();
+          saveSessions();
+        } catch (e4) {
+          try { delete sess.suggestions; delete sess.suggestionsFor; } catch (e5) {}
+        }
+      } finally {
+        // 로딩 상태는 예외·타임아웃·조기 반환과 무관하게 반드시 해제한다.
+        if (state.sugNonce === nonce) {
+          state.sugLoading = false;
+          state.sugStartedAt = 0;
+        }
+        try { renderSuggestions(); } catch (e6) {}
       }
-      sess.suggestions = curated.slice(0, 3);
-      sess.suggestionsFor = sess.messages.length;
-      sess.sugRefreshedAt = Date.now();
-      saveSessions();
-      state.sugLoading = false;
-      renderSuggestions();
-      if (useApi && !apiOk) toast("AI 추천을 받지 못해 대신 새로운 선택지를 준비했어요");
-      else toast("추천 응답을 새로 골랐어요");
+      try {
+        if (useApi && !apiOk) {
+          toast(timedOut ? "AI 응답이 늦어져 대신 새로운 선택지를 준비했어요" : "AI 추천을 받지 못해 대신 새로운 선택지를 준비했어요");
+        } else {
+          toast("추천 응답을 새로 골랐어요");
+        }
+      } catch (e7) {}
     })();
   }
 
@@ -1882,7 +2011,7 @@
       var reply;
       var useApi = !forceDemo && getMode() === "api";
       if (useApi) {
-        reply = await callAI(sess.messages, ch);
+        reply = await callAI(sess.messages, ch, { timeoutMs: AI_TIMEOUT_MS });
       } else {
         await sleep(600 + Math.random() * 500);
         reply = demoReply(ch, last.text);
@@ -2772,7 +2901,7 @@
     if (!confirm("저장된 모든 대화, 직접 만든 캐릭터, 업로드한 이미지, API 키와 설정을 지울까요? 되돌릴 수 없어요.")) return;
     [LS.GEMINI_KEY, LS.GEMINI_MODEL, LS.GEMINI_AUTO_MODEL, LS.PROVIDER, LS.OR_KEY, LS.OR_BASE, LS.OR_MODEL, LS.ADULT, LS.ADULT_ACK, LS.CHARS, LS.SESS, LS.ACTIVE, LS.DEMO, LS.WELCOME, LS.SUGGESTIONS].forEach(lsDel);
     state.geminiKey = ""; state.geminiModel = ""; state.geminiAutoModel = ""; state.geminiLastModel = ""; state.provider = "gemini"; state.orKey = ""; state.orBase = DEFAULT_OR_BASE; state.orModel = DEFAULT_OR_MODEL;
-    state.adult = false; state.demo = false; state.suggestionsEnabled = true; state.sugLoading = false; state.error = null; state.generating = null;
+    state.adult = false; state.demo = false; state.suggestionsEnabled = true; state.sugLoading = false; state.sugStartedAt = 0; state.sugNonce = (state.sugNonce || 0) + 1; state.error = null; state.generating = null;
     state.chars = makePresets();
     state.sessions = [];
     state.active = { charId: state.chars[0].id, sessionId: null };
