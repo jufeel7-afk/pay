@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1430"/>
+      <stop offset="0.55" stop-color="#231a3a"/>
+      <stop offset="1" stop-color="#0d101b"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="50%" cy="34%" r="46%">
+      <stop offset="0" stop-color="#ffc27a" stop-opacity="0.66"/>
+      <stop offset="0.5" stop-color="#ff9d5c" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#ff9d5c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f3a66"/>
+      <stop offset="1" stop-color="#141a30"/>
+    </linearGradient>
+    <linearGradient id="counter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a3e"/>
+      <stop offset="1" stop-color="#1a1322"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#lamp)"/>
+  <rect x="64" y="120" width="472" height="330" rx="14" fill="url(#win)" stroke="#3d456e" stroke-width="3"/>
+  <path d="M300 120v330M64 285h472" stroke="#3d456e" stroke-width="3"/>
+  <g fill="#f4e3b8" opacity="0.75">
+    <circle cx="120" cy="176" r="2"/><circle cx="170" cy="210" r="1.6"/><circle cx="230" cy="160" r="1.8"/>
+    <circle cx="410" cy="188" r="1.8"/><circle cx="470" cy="236" r="1.5"/><circle cx="350" cy="150" r="1.4"/>
+  </g>
+  <g stroke="#8ea0d8" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round">
+    <path d="M110 330l-14 46"/><path d="M180 342l-12 40"/><path d="M398 328l-14 48"/><path d="M472 350l-12 40"/>
+  </g>
+  <circle cx="300" cy="250" r="54" fill="#ffcf8a" opacity="0.28"/>
+  <path d="M300 196a54 54 0 1 0 0 108 42 42 0 1 1 0-108z" fill="#ffe2b0" opacity="0.9"/>
+  <rect x="0" y="560" width="600" height="240" fill="url(#counter)"/>
+  <rect x="0" y="552" width="600" height="14" fill="#4a3450"/>
+  <!-- coffee cup -->
+  <g transform="translate(232 470)">
+    <path d="M0 20h116l-12 78a14 14 0 0 1-14 12H26a14 14 0 0 1-14-12z" fill="#f1e6d6" opacity="0.94"/>
+    <path d="M116 36h18a26 26 0 0 1 0 52h-22" fill="none" stroke="#f1e6d6" stroke-width="10" opacity="0.94"/>
+    <ellipse cx="58" cy="20" rx="58" ry="12" fill="#6d4a34"/>
+    <ellipse cx="58" cy="20" rx="48" ry="8" fill="#c99567"/>
+    <g fill="none" stroke="#ffe7c4" stroke-width="5" stroke-linecap="round" opacity="0.75">
+      <path d="M40 2c-8-12 8-20 0-34"/><path d="M64 -4c-8-12 8-20 0-34"/><path d="M86 0c-8-12 8-20 0-32"/>
+    </g>
+  </g>
+  <g fill="#ffb86b" opacity="0.55">
+    <circle cx="120" cy="640" r="3"/><circle cx="480" cy="668" r="2.4"/><circle cx="420" cy="610" r="2"/>
+  </g>
+</svg>
