@@ -2668,8 +2668,10 @@
       if (badge) {
         badge.style.cursor = "pointer";
         badge.addEventListener("click", () => {
-          const btn = document.querySelector('.tab-btn[data-tab="settings"]');
+          const btn = document.querySelector('.main-tab[data-tab="settings"]');
           if (btn) btn.click();
+          const inp = document.getElementById("shiftStartInput");
+          if (inp) requestAnimationFrame(() => inp.scrollIntoView({ behavior: "smooth", block: "center" }));
         });
       }
     })();
