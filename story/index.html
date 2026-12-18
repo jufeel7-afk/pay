@@ -1199,6 +1199,7 @@
     var clean = stripMetaBlocks(text);
     var def = (ch && ch.name) || "";
     var cast = (ch && Array.isArray(ch.cast)) ? ch.cast : [];
+    if (cast.length && cast.indexOf(def) < 0) def = cast[0];
     var paras = clean.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
     var html = "";
     var lastSpeaker = def;
