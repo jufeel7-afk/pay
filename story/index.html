@@ -265,7 +265,7 @@
     box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
     transition: opacity .15s, transform .15s; transform-origin: bottom left; z-index: 35;
   }
-  .quick-menu.hidden { display: block !important; opacity: 0; pointer-events: none; transform: translateY(6px) scale(.97); }
+  .quick-menu.hidden { display: block !important; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(6px) scale(.97); }
   .quick-item {
     display: flex; align-items: center; gap: 10px; width: 100%;
     padding: 9px 10px; border-radius: 10px; text-align: left;
@@ -397,7 +397,7 @@
     position: relative; border-radius: 16px; overflow: hidden; border: 1px solid #2c3348;
     background: #0f1320; margin-bottom: 12px; cursor: pointer;
   }
-  .cd-cover img { display: block; width: 100%; height: min(44dvh, 340px); object-fit: cover; object-position: center 22%; }
+  .cd-cover img { display: block; width: 100%; height: min(44dvh, 340px); object-fit: cover; object-position: center 38%; }
   .cd-cover .card-fallback { height: min(44dvh, 340px); font-size: 64px; display: flex; align-items: center; justify-content: center; }
   .cd-cover-chips { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
   .cd-chip {
@@ -1133,6 +1133,10 @@
             delete payload.safetySettings;
             continue;
           }
+          if (res.status === 400 && payload.generationConfig && payload.generationConfig.thinkingConfig && /thinking/i.test(msg)) {
+            delete payload.generationConfig.thinkingConfig;
+            continue;
+          }
           if (res.status === 429) { lastErr = new Error("요청 한도에 걸렸어요. 잠시 후 다시 시도해 주세요."); break; }
           lastErr = new Error(String(msg).split("\n")[0].slice(0, 140));
           break;
@@ -1627,7 +1631,7 @@
         '</ol>' +
         '<label class="field-label">Gemini API 키</label>' +
         '<div class="key-input-row">' +
-          '<input id="geminiKeyInput" type="password" value="' + escAttr(state.geminiKey) + '" placeholder="AIza..." autocomplete="off" spellcheck="false">' +
+          '<input id="geminiKeyInput" class="field" type="password" value="' + escAttr(state.geminiKey) + '" placeholder="AIza..." autocomplete="off" spellcheck="false">' +
           '<button id="geminiKeyToggle" type="button">보기</button>' +
         '</div>' +
         '<p class="fine">무료 한도 내에서 gemini-2.5-flash → gemini-2.0-flash 순으로 사용해요. 키는 이 기기의 localStorage에만 저장되고 Google API 호출에만 쓰여요.</p>';
@@ -1650,7 +1654,7 @@
         '<input id="orBaseInput" class="field" value="' + escAttr(state.orBase) + '" placeholder="https://openrouter.ai/api/v1" spellcheck="false" autocomplete="off">' +
         '<label class="field-label">API 키</label>' +
         '<div class="key-input-row">' +
-          '<input id="orKeyInput" type="password" value="' + escAttr(state.orKey) + '" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false">' +
+          '<input id="orKeyInput" class="field" type="password" value="' + escAttr(state.orKey) + '" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false">' +
           '<button id="orKeyToggle" type="button">보기</button>' +
         '</div>' +
         '<label class="field-label">모델 이름</label>' +
