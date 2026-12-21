@@ -684,61 +684,76 @@
     /* Calendar */
     .cal-head {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      gap: 10px 12px;
+      margin-bottom: 14px;
     }
     .cal-nav {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .cal-btn {
       border: 1px solid var(--line);
       background: var(--surface-2);
       color: var(--ink);
-      border-radius: 8px;
-      width: 28px;
-      height: 28px;
-      font-size: 14px;
+      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
       cursor: pointer;
       display: grid;
       place-items: center;
     }
-    .cal-month { font-size: 14px; font-weight: 700; }
+    .cal-btn:active { transform: scale(0.95); }
+    .cal-month {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      min-width: 84px;
+      text-align: center;
+    }
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 4px;
+      gap: 5px;
     }
     .cal-dow {
       text-align: center;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 700;
       color: var(--ink-muted);
-      padding-bottom: 4px;
+      padding-bottom: 2px;
     }
     .cal-dow.sun { color: var(--warn); }
     .cal-dow.sat { color: var(--night); }
     .cal-cell {
-      min-height: 58px;
+      min-height: 78px;
       border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 4px 2px;
+      border-radius: 12px;
+      padding: 7px 1px 6px;
       background: var(--bg);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      gap: 1px;
+      gap: 2px;
       cursor: pointer;
       min-width: 0;
+      overflow: hidden;
+      transition: transform 0.08s ease;
     }
+    .cal-cell:active { transform: scale(0.97); }
     .cal-cell.empty {
       border-color: transparent;
       background: transparent;
       cursor: default;
     }
+    .cal-cell.empty:active { transform: none; }
     .cal-cell.selected {
       border-color: var(--accent);
       background: var(--accent-soft);
@@ -747,8 +762,9 @@
       border-color: var(--accent);
     }
     .cal-day {
-      font-size: 11px;
+      font-size: 13.5px;
       font-weight: 700;
+      line-height: 1.15;
       color: var(--ink-muted);
     }
     .cal-cell.today .cal-day {
@@ -759,11 +775,14 @@
       color: var(--warn);
     }
     .cal-hol-name {
-      font-size: 8.5px;
+      font-size: 9.5px;
       font-weight: 700;
       color: var(--warn);
-      line-height: 1;
+      line-height: 1.1;
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .week-gauge {
       background: var(--surface-2);
@@ -791,13 +810,18 @@
       transition: width 0.2s ease;
     }
     .cal-base {
-      font-size: 9px;
+      font-size: 10px;
+      letter-spacing: -0.02em;
       color: var(--ink-muted);
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cal-pay {
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 700;
+      letter-spacing: -0.02em;
       color: var(--accent);
       white-space: nowrap;
       overflow: hidden;
@@ -805,26 +829,30 @@
       max-width: 100%;
     }
     .cal-sum {
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 800;
+      letter-spacing: -0.02em;
       color: var(--ink);
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cal-note {
-      margin-top: 8px;
-      font-size: 11px;
+      margin-top: 10px;
+      font-size: 11.5px;
       color: var(--ink-muted);
       text-align: right;
     }
     .cal-rate-note {
-      margin-top: 8px;
+      margin-top: 12px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--ink-muted);
-      line-height: 1.5;
+      line-height: 1.55;
     }
     .cal-rate-col {
       display: flex;
@@ -863,7 +891,7 @@
       color: var(--accent);
     }
     .cal-rate-hrs {
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--ink-muted);
       margin-right: 2px;
@@ -877,6 +905,24 @@
     .cal-rate-row.cal-rate-total .cal-rate-item strong {
       color: var(--accent);
       font-weight: 700;
+    }
+    @media (max-width: 719px) {
+      .cal-card { padding: 12px 10px 14px; }
+    }
+    @media (min-width: 720px) {
+      .cal-head { margin-bottom: 16px; }
+      .cal-card { padding: 18px 18px 16px; }
+      .cal-btn { width: 44px; height: 44px; font-size: 24px; }
+      .cal-month { font-size: 21px; min-width: 100px; }
+      .cal-grid { gap: 8px; }
+      .cal-dow { font-size: 13.5px; padding-bottom: 4px; }
+      .cal-cell { min-height: 98px; padding: 10px 4px 8px; gap: 3px; border-radius: 14px; }
+      .cal-day { font-size: 16px; }
+      .cal-hol-name { font-size: 11px; }
+      .cal-base { font-size: 11.5px; }
+      .cal-pay, .cal-sum { font-size: 12px; }
+      .cal-rate-note { font-size: 12.5px; margin-top: 14px; }
+      .cal-rate-hrs { font-size: 11px; }
     }
 
     .archive-summary {
@@ -996,6 +1042,27 @@
 <body>
   <div class="ptr-indicator" id="ptrIndicator">↻ 놓으면 새로고침</div>
   <div class="wrap">
+    <!-- Bottom Fixed Navigation Bar -->
+    <nav class="main-tabs span-2" id="mainTabs" aria-label="메인 메뉴">
+      <button type="button" class="main-tab active" data-tab="log" aria-label="홈">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg></span>
+        <span class="nav-label">홈</span>
+      </button>
+      <button type="button" class="main-tab" data-tab="cal" aria-label="달력">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg></span>
+        <span class="nav-label">달력</span>
+      </button>
+      <button type="button" class="main-tab" data-tab="more" aria-label="기록">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5zM19 19.09H5V4.91h14v14.18zM6 15h12v2H6zm0-4h12v2H6zm0-4h12v2H6z"/></svg></span>
+        <span class="nav-label">기록</span>
+      </button>
+      <button type="button" class="main-tab" data-tab="settings" aria-label="도구">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></span>
+        <span class="nav-label">도구</span>
+      </button>
+    </nav>
+
+    <div class="tab-panel active grid-2 span-2" data-panel="log">
     <!-- Hero Summary -->
     <section class="hero span-2">
       <div class="hero-top">
@@ -1050,27 +1117,6 @@
       </div>
     </section>
 
-    <!-- Bottom Fixed Navigation Bar -->
-    <nav class="main-tabs span-2" id="mainTabs" aria-label="메인 메뉴">
-      <button type="button" class="main-tab active" data-tab="log" aria-label="홈">
-        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg></span>
-        <span class="nav-label">홈</span>
-      </button>
-      <button type="button" class="main-tab" data-tab="cal" aria-label="달력">
-        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg></span>
-        <span class="nav-label">달력</span>
-      </button>
-      <button type="button" class="main-tab" data-tab="more" aria-label="기록">
-        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5zM19 19.09H5V4.91h14v14.18zM6 15h12v2H6zm0-4h12v2H6zm0-4h12v2H6z"/></svg></span>
-        <span class="nav-label">기록</span>
-      </button>
-      <button type="button" class="main-tab" data-tab="settings" aria-label="도구">
-        <span class="nav-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></span>
-        <span class="nav-label">도구</span>
-      </button>
-    </nav>
-
-    <div class="tab-panel active grid-2 span-2" data-panel="log">
     <!-- Add Work Form -->
     <section class="card">
       <h2 class="card-title">
@@ -1211,7 +1257,7 @@
 
     <div class="tab-panel stack span-2" data-panel="cal">
     <!-- Calendar View -->
-    <section class="card">
+    <section class="card cal-card">
       <div class="cal-head">
         <h2 class="card-title" style="margin:0;">
           일일 근무 달력
@@ -1414,7 +1460,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.7 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.8 (2026-12-21)</strong><br/>
+            • 🏠 실수령액 요약 카드를 홈 탭 전용으로 이동, 달력·기록·도구 상단 여백 정리 및 달력 셀 확대
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.7 (2026-12-21)</strong><br/>
             • 🧭 상단 탭을 하단 고정 내비게이션 바(홈 · 달력 · 기록 · 도구)로 개편 및 아이콘 적용
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -2276,6 +2326,8 @@
     });
 
     function switchTab(tabName) {
+      const prev = document.querySelector(".tab-panel.active");
+      const changed = !prev || prev.dataset.panel !== tabName;
       sessionStorage.setItem("active_tab_v1", tabName);
       document.querySelectorAll("#mainTabs .main-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tabName);
@@ -2283,6 +2335,7 @@
       document.querySelectorAll(".tab-panel").forEach(p => {
         p.classList.toggle("active", p.dataset.panel === tabName);
       });
+      if (changed) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
 
     document.querySelectorAll("#mainTabs .main-tab").forEach(btn => {
