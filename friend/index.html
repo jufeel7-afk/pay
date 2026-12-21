@@ -868,6 +868,16 @@
       color: var(--ink-muted);
       margin-right: 2px;
     }
+    .cal-rate-row.cal-rate-total {
+      border-top: 1px solid var(--line);
+      margin-top: 2px;
+      padding-top: 2px;
+      font-weight: 700;
+    }
+    .cal-rate-row.cal-rate-total .cal-rate-item strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
 
     .archive-summary {
       display: flex;
@@ -1422,7 +1432,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.5 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.6 (2026-12-21)</strong><br/>
+            • 📅 달력 하단 오른쪽 연장 비용(1.5배)·야간 가산 비용(0.5배) 분리 표시, 그 아래 총합계 줄 추가
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.5 (2026-12-21)</strong><br/>
             • 📅 달력 하단 좌우 2단 분리 — 왼쪽에 총 연장·시급, 오른쪽에 이번 달 연장·야간 유형별 금액 표시
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -2149,21 +2163,44 @@
         const baseRateStr = Math.round(BASE_RATE).toLocaleString("ko-KR");
         const otRateStr = Math.round(BASE_RATE * 1.5).toLocaleString("ko-KR");
         const nightOtRateStr = Math.round(BASE_RATE * 2.0).toLocaleString("ko-KR");
-        // 이번 달 추가근무 유형별 합계 (달력 셀·상단 합계와 동일하게 기록별 calcEntryPay 반올림 합산)
+        // 이번 달 추가근무 비용을 연장(1.5배)·야간 가산(0.5배)·휴일특근으로 분리 합산
+        // 기록별 calcEntryPay 반올림과 1원도 어긋나지 않게 nightPart를 먼저 반올림하고 나머지를 연장(또는 휴일특근) 몫으로 둠
         const addBuckets = [
-          { keys: ["overtime"], label: "연장", always: true, count: 0, hours: 0, pay: 0 },
-          { keys: ["night_overtime"], label: "야간", always: true, count: 0, hours: 0, pay: 0 },
-          { keys: ["holiday"], label: "휴일특근", always: false, count: 0, hours: 0, pay: 0 },
-          { keys: ["night", "night_only"], label: "야간만", always: false, count: 0, hours: 0, pay: 0 }
+          { label: "연장", always: true, count: 0, hours: 0, pay: 0 },
+          { label: "야간", always: true, count: 0, hours: 0, pay: 0 },
+          { label: "휴일특근", always: false, count: 0, hours: 0, pay: 0 }
         ];
         logs.forEach(item => {
           if (!item.date || !item.date.startsWith(ymKey)) return;
-          const b = addBuckets.find(x => x.keys.includes(item.type));
-          if (!b) return;
-          b.count += 1;
-          b.hours += Number(item.hours) || 0;
-          b.pay += calcEntryPay(item.type, item.hours, item.withNight, item.date);
+          const type = item.type;
+          if (type !== "overtime" && type !== "night_overtime" && type !== "holiday" && type !== "night" && type !== "night_only") return;
+          const h = Math.max(0, Number(item.hours) || 0);
+          const entryPay = calcEntryPay(type, item.hours, item.withNight, item.date);
+          let nightPart = 0;
+          if (type === "night_overtime") {
+            nightPart = Math.round(h * 0.5 * BASE_RATE);
+          } else if (type === "night" || type === "night_only") {
+            nightPart = entryPay;
+          } else if (item.withNight) {
+            nightPart = Math.round(h * 0.5 * BASE_RATE);
+          }
+          if (type === "night" || type === "night_only") {
+            addBuckets[1].count += 1;
+            addBuckets[1].hours += h;
+            addBuckets[1].pay += nightPart;
+            return;
+          }
+          const mainBucket = addBuckets[type === "holiday" ? 2 : 0];
+          mainBucket.count += 1;
+          mainBucket.hours += h;
+          mainBucket.pay += entryPay - nightPart;
+          if (nightPart !== 0) {
+            addBuckets[1].count += 1;
+            addBuckets[1].hours += h;
+            addBuckets[1].pay += nightPart;
+          }
         });
+        const totalPay = addBuckets.reduce((s, b) => s + Math.round(b.pay), 0);
         const addRowsHtml = addBuckets
           .filter(b => b.always || b.count > 0)
           .map(b => {
@@ -2174,6 +2211,8 @@
             return `<div class="cal-rate-row"><span class="cal-rate-item">${b.label}${hrsHtml}: <strong>${pStr}</strong></span></div>`;
           })
           .join("");
+        const totalPayStr = totalPay > 0 ? `+${totalPay.toLocaleString("ko-KR")}원` : fmt(totalPay);
+        const totalRowHtml = `<div class="cal-rate-row cal-rate-total"><span class="cal-rate-item">합계: <strong>${totalPayStr}</strong></span></div>`;
         rateNoteEl.innerHTML =
           `<div class="cal-rate-col left">` +
             `<div class="cal-rate-row"><span class="cal-rate-item accent">총 연장 <strong>${otHours}h</strong> <strong>${otPayStr}</strong></span></div>` +
@@ -2183,7 +2222,7 @@
               `<span class="cal-rate-item">야간연장 <strong>${nightOtRateStr}원</strong>/h</span>` +
             `</div>` +
           `</div>` +
-          `<div class="cal-rate-col right">${addRowsHtml}</div>`;
+          `<div class="cal-rate-col right">${addRowsHtml}${totalRowHtml}</div>`;
       }
 
       for (let i = 0; i < firstDow; i++) {
