@@ -1765,10 +1765,22 @@
 
       <section class="card">
         <h2 class="card-title">💾 기록 백업 &amp; 복구</h2>
-        <div style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;">폰을 바꾸거나 초기화해도 내 근무·보관함·연차 기록을 파일로 저장하고 불러올 수 있어요.</div>
+        <div style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;">폰을 바꾸거나 초기화해도 내 근무·보관함·연차·설정 기록을 파일이나 코드로 저장하고 불러올 수 있어요.</div>
         <div style="display:flex; gap:8px;">
           <button type="button" id="exportBackupBtn" class="btn-save-month" style="flex:1; padding:10px;">📤 백업 파일 저장</button>
           <label class="btn-save-month" style="flex:1; padding:10px; text-align:center; cursor:pointer;">📥 백업 불러오기<input type="file" id="importBackupInput" accept=".json,application/json" style="display:none;" /></label>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" id="copyBackupBtn" class="btn-save-month" style="flex:1; padding:10px;">📋 백업 코드 복사</button>
+          <button type="button" id="openRestoreBtn" class="btn-save-month" style="flex:1; padding:10px;">📋 코드로 복구</button>
+        </div>
+        <div id="backupCodePanel" style="display:none; margin-top:10px;">
+          <textarea id="backupCodeInput" rows="5" placeholder="여기에 복사해 둔 백업 코드(JSON)를 붙여넣으세요." spellcheck="false" autocomplete="off" autocapitalize="off" style="width:100%; box-sizing:border-box; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.45; resize:vertical;"></textarea>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button type="button" id="applyBackupCodeBtn" class="btn-save-month" style="flex:1; padding:10px;">✅ 적용하기</button>
+            <button type="button" id="closeBackupCodeBtn" class="btn-ghost" style="flex:0 0 auto; padding:10px 14px;">닫기</button>
+          </div>
+          <div id="backupCodeHint" style="font-size:11.5px; color:var(--ink-muted); margin-top:6px; line-height:1.5;"></div>
         </div>
         <div id="backupStatus" class="mono" style="font-size:12px; color:var(--accent); margin-top:8px;"></div>
       </section>
@@ -1777,7 +1789,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.10 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.12 (2026-12-21)</strong><br/>
+            • 💾 백업 파일 저장(data URL) 개선, 백업 코드 복사·붙여넣기 복구 추가 및 복구 오류 수정
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.10 (2026-12-21)</strong><br/>
             • 💰 도구 탭에서 기본급·고정수당·만근수당·통상시급 직접 수정 및 자동 계산 지원<br/>
             • 🔢 통상시급 표시 소수점 자리 선택 추가 (0/2/4/6자리)<br/>
             • 📉 연도별 최저시급(2025~2027년 고시 반영) 표시 추가 — 달력 연도에 맞춰 자동 전환
@@ -2001,6 +2017,9 @@
       if (v === null) return 0.5; // 반차 1회(0.5)
       const n = Number(v);
       return Number.isFinite(n) && n >= 0 ? n : 0.5;
+    }
+    function saveLeaveUsed() {
+      try { localStorage.setItem("friend_leave_used_v2", String(leaveUsed)); } catch {}
     }
 
     function calcLeaveStatus() {
@@ -3330,15 +3349,240 @@
 
       const expBtn = document.getElementById("exportBackupBtn");
       const impInp = document.getElementById("importBackupInput");
+      const copyBtn = document.getElementById("copyBackupBtn");
+      const openRestoreBtn = document.getElementById("openRestoreBtn");
+      const codePanel = document.getElementById("backupCodePanel");
+      const codeArea = document.getElementById("backupCodeInput");
+      const applyCodeBtn = document.getElementById("applyBackupCodeBtn");
+      const closeCodeBtn = document.getElementById("closeBackupCodeBtn");
+      const codeHint = document.getElementById("backupCodeHint");
       const bStat = document.getElementById("backupStatus");
+
+      // 백업에 함께 담는 주요 설정값 키 (앱에서 쓰는 localStorage 설정 키 전체)
+      const BACKUP_SETTING_KEYS = [
+        "friend_color_theme_v2", "friend_theme_v2", "friend_badge_cfg_v2", "friend_card_collapse_v2", "friend_actual_pay_v2",
+        "friend_work_shift_v2", "payday_v1", "hire_date_v1",
+        ...Object.values(SALARY_KEYS)
+      ];
+      const BACKUP_COLOR_THEMES = ["green", "navy", "purple", "orange", "oled", "sakuna"];
+      const BACKUP_THEME_MODES = ["auto", "dark", "light"];
+
+      function setBackupStatus(msg, isWarn) {
+        if (!bStat) return;
+        bStat.textContent = msg || "";
+        bStat.style.color = isWarn ? "var(--warn)" : "var(--accent)";
+      }
+
+      function buildBackupPayload() {
+        const settings = {};
+        BACKUP_SETTING_KEYS.forEach(k => {
+          try {
+            const v = localStorage.getItem(k);
+            if (v !== null) settings[k] = v;
+          } catch {}
+        });
+        return {
+          version: 2,
+          logs, historyLogs, manGeun, taxMode, leaveUsed,
+          settings,
+          exportedAt: new Date().toISOString()
+        };
+      }
+
+      function isValidYmd(s) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
+        if (!m) return false;
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return dt.getFullYear() === Number(m[1]) && dt.getMonth() === Number(m[2]) - 1 && dt.getDate() === Number(m[3]);
+      }
+
+      // 백업 데이터(파일 또는 코드)를 앱에 적용한다. 잘못된 데이터는 throw.
+      function applyBackupObject(d) {
+        if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("invalid backup");
+        const hasKnown = Array.isArray(d.logs) || Array.isArray(d.historyLogs) ||
+          (typeof d.leaveUsed === "number" && Number.isFinite(d.leaveUsed)) ||
+          typeof d.manGeun === "boolean" ||
+          (typeof d.taxMode === "string" && ["auto", "9", "10", "11"].includes(d.taxMode)) ||
+          (d.settings && typeof d.settings === "object" && !Array.isArray(d.settings));
+        if (!hasKnown) throw new Error("empty backup");
+        let applied = 0;
+
+        if (Array.isArray(d.logs)) { logs = d.logs; saveLogs(); applied++; }
+        if (Array.isArray(d.historyLogs)) { historyLogs = d.historyLogs; saveHistory(); applied++; }
+        if (typeof d.leaveUsed === "number" && Number.isFinite(d.leaveUsed) && d.leaveUsed >= 0) {
+          leaveUsed = Math.round(d.leaveUsed * 10) / 10;
+          saveLeaveUsed();
+          applied++;
+        }
+        if (typeof d.manGeun === "boolean") {
+          manGeun = d.manGeun;
+          try { localStorage.setItem("friend_mangeun_v2", String(manGeun)); } catch {}
+          applied++;
+        }
+        if (typeof d.taxMode === "string" && ["auto", "9", "10", "11"].includes(d.taxMode)) {
+          taxMode = d.taxMode;
+          try { localStorage.setItem("friend_tax_mode_v2", taxMode); } catch {}
+          applied++;
+        }
+
+        // 설정값: 새 형식(settings 객체)과 최상위 키 직접 저장 형식 모두 허용
+        const raw = {};
+        if (d.settings && typeof d.settings === "object" && !Array.isArray(d.settings)) {
+          Object.keys(d.settings).forEach(k => { raw[k] = d.settings[k]; });
+        }
+        BACKUP_SETTING_KEYS.forEach(k => { if (raw[k] === undefined && d[k] !== undefined) raw[k] = d[k]; });
+        const asStr = (v) => (typeof v === "string" || typeof v === "number" || typeof v === "boolean") ? String(v) : null;
+
+        // 급여 · 통상시급 설정
+        const salaryFields = [
+          ["basic", "setBasic"], ["fixedOvertime", "setFixedOt"], ["fixedAllow", "setFixedAllow"],
+          ["meal", "setMeal"], ["manGeunPay", "setManGeunPay"], ["bonus", "setBonus"],
+          ["incentive", "setIncentive"], ["baseRate", "setBaseRate"]
+        ];
+        let salaryRestored = false;
+        salaryFields.forEach(([field]) => {
+          const key = SALARY_KEYS[field];
+          if (key === undefined || raw[key] === undefined) return;
+          const s = asStr(raw[key]);
+          if (s === null || s.trim() === "") return;
+          const n = Number(s);
+          if (!Number.isFinite(n) || n < 0) return;
+          SALARY[field] = n;
+          try { localStorage.setItem(key, String(n)); } catch {}
+          salaryRestored = true;
+          applied++;
+        });
+        if (SALARY_KEYS.rateDecimals && raw[SALARY_KEYS.rateDecimals] !== undefined) {
+          const s = asStr(raw[SALARY_KEYS.rateDecimals]);
+          const n = Number(s);
+          if (s !== null && s !== "" && Number.isInteger(n) && n >= 0 && n <= 6) {
+            SALARY.rateDecimals = n;
+            try { localStorage.setItem(SALARY_KEYS.rateDecimals, String(n)); } catch {}
+            salaryRestored = true;
+            applied++;
+          }
+        }
+        if (salaryRestored) {
+          syncSalaryDerived();
+          salaryFields.forEach(([field, id]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = field === "baseRate" ? fmtRateInput(SALARY.baseRate) : String(SALARY[field]);
+          });
+        }
+
+        // 출퇴근 시간
+        if (raw.friend_work_shift_v2 !== undefined) {
+          try {
+            const ws = JSON.parse(asStr(raw.friend_work_shift_v2) || "");
+            const hm = /^\d{2}:\d{2}$/;
+            if (ws && hm.test(ws.start) && hm.test(ws.end)) {
+              const next = { start: ws.start, end: ws.end };
+              localStorage.setItem("friend_work_shift_v2", JSON.stringify(next));
+              const sInp = document.getElementById("shiftStartInput");
+              const eInp = document.getElementById("shiftEndInput");
+              if (sInp) sInp.value = next.start;
+              if (eInp) eInp.value = next.end;
+              applied++;
+            }
+          } catch {}
+        }
+
+        // 월급날 · 입사일
+        if (raw.payday_v1 !== undefined) {
+          const s = asStr(raw.payday_v1);
+          const n = s === null || s.trim() === "" ? NaN : Number(s);
+          if (Number.isInteger(n) && n >= 1 && n <= 31) {
+            try { localStorage.setItem("payday_v1", String(n)); } catch {}
+            if (typeof paydayDay !== "undefined") {
+              paydayDay = n;
+              const pInp = document.getElementById("paydayInput");
+              if (pInp) pInp.value = String(n);
+              if (typeof renderPaydayBadge === "function") renderPaydayBadge();
+            }
+            applied++;
+          }
+        }
+        if (raw.hire_date_v1 !== undefined) {
+          const s = asStr(raw.hire_date_v1);
+          if (s !== null && isValidYmd(s)) {
+            try { localStorage.setItem("hire_date_v1", s); } catch {}
+            if (typeof hireDate !== "undefined") {
+              hireDate = s;
+              const hInp = document.getElementById("hireDateInput");
+              if (hInp) hInp.value = s;
+            }
+            applied++;
+          }
+        }
+
+        // 컬러 테마 · 다크/라이트 테마 · 배지 · 실제 입금액 · 카드 접힘
+        if (raw.friend_color_theme_v2 !== undefined) {
+          const t = asStr(raw.friend_color_theme_v2);
+          if (BACKUP_COLOR_THEMES.includes(t)) {
+            try { localStorage.setItem("friend_color_theme_v2", t); } catch {}
+            applyColorTheme(t);
+            applied++;
+          }
+        }
+        if (raw.friend_theme_v2 !== undefined) {
+          const t = asStr(raw.friend_theme_v2);
+          if (BACKUP_THEME_MODES.includes(t)) {
+            themeMode = t;
+            try { localStorage.setItem("friend_theme_v2", t); } catch {}
+            if (typeof applyTheme === "function") applyTheme();
+            applied++;
+          }
+        }
+        if (raw.friend_badge_cfg_v2 !== undefined) {
+          try {
+            const parsed = JSON.parse(asStr(raw.friend_badge_cfg_v2) || "");
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              bCfg = parsed;
+              localStorage.setItem("friend_badge_cfg_v2", JSON.stringify(bCfg));
+              applyBadgeCfg();
+              applied++;
+            }
+          } catch {}
+        }
+        if (raw.friend_actual_pay_v2 !== undefined) {
+          const s = asStr(raw.friend_actual_pay_v2);
+          const n = s === null || s.trim() === "" ? NaN : Number(s);
+          if (Number.isFinite(n) && n >= 0) {
+            try { localStorage.setItem("friend_actual_pay_v2", String(n)); } catch {}
+            const inp = document.getElementById("actualPayInput");
+            if (inp) inp.value = n > 0 ? String(n) : "";
+            applied++;
+          }
+        }
+        if (raw.friend_card_collapse_v2 !== undefined) {
+          try {
+            const col = JSON.parse(asStr(raw.friend_card_collapse_v2) || "");
+            if (col && typeof col === "object" && !Array.isArray(col)) {
+              localStorage.setItem("friend_card_collapse_v2", JSON.stringify(col));
+              document.querySelectorAll("section.card").forEach((card, idx) => {
+                if (card.querySelector(".cal-head")) return;
+                card.classList.toggle("is-collapsed", !!col["c" + idx]);
+              });
+              applied++;
+            }
+          } catch {}
+        }
+
+        if (!applied) throw new Error("empty backup");
+        if (typeof render === "function") render();
+        if (typeof updateLiveDayCounter === "function") updateLiveDayCounter();
+      }
+
       if (expBtn) expBtn.addEventListener("click", () => {
-        const payload = { logs, historyLogs, manGeun, taxMode, leaveUsed, exportedAt: new Date().toISOString() };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const jsonText = JSON.stringify(buildBackupPayload(), null, 2);
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
+        a.href = "data:application/json;charset=utf-8," + encodeURIComponent(jsonText);
         a.download = `friend-pay-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.style.display = "none";
+        document.body.appendChild(a);
         a.click();
-        if (bStat) bStat.textContent = "✅ 백업 파일을 저장했어요!";
+        document.body.removeChild(a);
+        setBackupStatus("✅ 백업 파일을 저장했어요!");
       });
       if (impInp) impInp.addEventListener("change", (e) => {
         const f = e.target.files && e.target.files[0];
@@ -3346,17 +3590,72 @@
         const r = new FileReader();
         r.onload = () => {
           try {
-            const d = JSON.parse(r.result);
-            if (Array.isArray(d.logs)) { logs = d.logs; saveLogs(); }
-            if (Array.isArray(d.historyLogs)) { historyLogs = d.historyLogs; saveHistory(); }
-            if (typeof d.leaveUsed === "number") { leaveUsed = d.leaveUsed; saveLeaveUsed(); }
-            render();
-            if (bStat) bStat.textContent = "✅ 백업 데이터를 불러왔어요!";
+            applyBackupObject(JSON.parse(r.result));
+            setBackupStatus("✅ 백업 데이터를 불러왔어요!");
           } catch {
-            if (bStat) bStat.textContent = "⚠️ 올바른 백업 파일이 아니에요.";
+            setBackupStatus("⚠️ 올바른 백업 파일이 아니에요.", true);
           }
+          e.target.value = "";
         };
         r.readAsText(f);
+      });
+
+      if (copyBtn) copyBtn.addEventListener("click", async () => {
+        const jsonText = JSON.stringify(buildBackupPayload());
+        let copied = false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(jsonText);
+            copied = true;
+          }
+        } catch {}
+        if (codeArea) codeArea.value = jsonText;
+        if (codePanel) codePanel.style.display = "block";
+        if (copied) {
+          if (codeArea) { try { codeArea.select(); codeArea.setSelectionRange(0, jsonText.length); } catch {} }
+          if (codeHint) codeHint.textContent = "복사된 백업 코드는 위 칸에서 확인할 수 있어요.";
+          setBackupStatus("✅ 백업 코드를 클립보드에 복사했어요!");
+        } else {
+          if (codeArea) {
+            codeArea.focus();
+            try { codeArea.select(); codeArea.setSelectionRange(0, jsonText.length); } catch {}
+          }
+          if (codeHint) codeHint.textContent = "아래 텍스트를 길게 눌러 복사하세요.";
+          setBackupStatus("⚠️ 클립보드 복사가 막혀 있어요. 아래 텍스트를 길게 눌러 복사하세요.", true);
+        }
+      });
+
+      if (openRestoreBtn) openRestoreBtn.addEventListener("click", () => {
+        if (codePanel) codePanel.style.display = "block";
+        if (codeArea) {
+          codeArea.value = "";
+          codeArea.placeholder = "여기에 복사해 둔 백업 코드(JSON)를 붙여넣으세요.";
+          codeArea.focus();
+        }
+        if (codeHint) codeHint.textContent = "복사해 둔 백업 코드를 붙여넣고 ✅ 적용하기를 누르면 바로 복구돼요.";
+        setBackupStatus("");
+      });
+
+      if (applyCodeBtn) applyCodeBtn.addEventListener("click", () => {
+        const text = codeArea ? codeArea.value.trim() : "";
+        if (!text) {
+          setBackupStatus("⚠️ 복구할 백업 코드를 먼저 붙여넣어 주세요.", true);
+          return;
+        }
+        try {
+          applyBackupObject(JSON.parse(text));
+          if (codeArea) codeArea.value = "";
+          if (codePanel) codePanel.style.display = "none";
+          if (codeHint) codeHint.textContent = "";
+          setBackupStatus("✅ 백업 코드로 데이터를 복구했어요!");
+        } catch (err) {
+          setBackupStatus(err && err.name === "SyntaxError" ? "⚠️ 백업 코드가 올바른 JSON 형식이 아니에요." : "⚠️ 올바른 백업 코드가 아니에요.", true);
+        }
+      });
+
+      if (closeCodeBtn) closeCodeBtn.addEventListener("click", () => {
+        if (codePanel) codePanel.style.display = "none";
+        if (codeHint) codeHint.textContent = "";
       });
     })();
 
