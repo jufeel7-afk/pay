@@ -2102,16 +2102,16 @@
       const dailyBase = weekdays > 0 ? Math.round(fixed / weekdays) : 0;
       const ymKey = `${calYear}-${String(calMonth).padStart(2, "0")}`;
       let otHours = 0;
-      let otPayRaw = 0;
+      let otPay = 0;
       logs.forEach(item => {
         if (item.date && item.date.startsWith(ymKey) &&
             (item.type === "overtime" || item.type === "night_overtime" || item.type === "holiday")) {
           otHours += Number(item.hours) || 0;
-          otPayRaw += calcEntryMult(item.type, item.hours, item.withNight) * BASE_RATE;
+          otPay += calcEntryPay(item.type, item.hours, item.withNight, item.date);
         }
       });
       otHours = Math.round(otHours * 10) / 10;
-      const otPay = Math.round(otPayRaw);
+      otPay = Math.round(otPay);
       const otPayStr = otPay > 0
         ? `(+${otPay.toLocaleString("ko-KR")}원)`
         : `(${otPay.toLocaleString("ko-KR")}원)`;
