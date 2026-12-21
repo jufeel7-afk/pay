@@ -817,21 +817,40 @@
       text-align: right;
     }
     .cal-rate-note {
-      margin-top: 4px;
+      margin-top: 8px;
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 3px;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
       font-size: 11px;
       color: var(--ink-muted);
-      text-align: right;
       line-height: 1.5;
+    }
+    .cal-rate-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .cal-rate-col.left {
+      flex: 1 1 auto;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .cal-rate-col.right {
+      flex: 0 0 auto;
+      align-items: flex-end;
+      text-align: right;
     }
     .cal-rate-row {
       display: flex;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: flex-start;
       gap: 2px 10px;
+    }
+    .cal-rate-col.right .cal-rate-row {
+      flex-wrap: nowrap;
+      justify-content: flex-end;
     }
     .cal-rate-item {
       white-space: nowrap;
@@ -842,6 +861,12 @@
     }
     .cal-rate-item.accent strong {
       color: var(--accent);
+    }
+    .cal-rate-hrs {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-right: 2px;
     }
 
     .archive-summary {
@@ -1397,7 +1422,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.4 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.5 (2026-12-21)</strong><br/>
+            • 📅 달력 하단 좌우 2단 분리 — 왼쪽에 총 연장·시급, 오른쪽에 이번 달 연장·야간 유형별 금액 표시
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.4 (2026-12-21)</strong><br/>
             • 📅 일일 근무 달력 하단 일당 표기 제거, 월 총 연장시간·연장금액 합계와 시급·연장·야간연장 시급 표시
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -2120,13 +2149,41 @@
         const baseRateStr = Math.round(BASE_RATE).toLocaleString("ko-KR");
         const otRateStr = Math.round(BASE_RATE * 1.5).toLocaleString("ko-KR");
         const nightOtRateStr = Math.round(BASE_RATE * 2.0).toLocaleString("ko-KR");
+        // 이번 달 추가근무 유형별 합계 (달력 셀·상단 합계와 동일하게 기록별 calcEntryPay 반올림 합산)
+        const addBuckets = [
+          { keys: ["overtime"], label: "연장", always: true, count: 0, hours: 0, pay: 0 },
+          { keys: ["night_overtime"], label: "야간", always: true, count: 0, hours: 0, pay: 0 },
+          { keys: ["holiday"], label: "휴일특근", always: false, count: 0, hours: 0, pay: 0 },
+          { keys: ["night", "night_only"], label: "야간만", always: false, count: 0, hours: 0, pay: 0 }
+        ];
+        logs.forEach(item => {
+          if (!item.date || !item.date.startsWith(ymKey)) return;
+          const b = addBuckets.find(x => x.keys.includes(item.type));
+          if (!b) return;
+          b.count += 1;
+          b.hours += Number(item.hours) || 0;
+          b.pay += calcEntryPay(item.type, item.hours, item.withNight, item.date);
+        });
+        const addRowsHtml = addBuckets
+          .filter(b => b.always || b.count > 0)
+          .map(b => {
+            const h = Math.round(b.hours * 10) / 10;
+            const p = Math.round(b.pay);
+            const pStr = p > 0 ? `+${p.toLocaleString("ko-KR")}원` : fmt(p);
+            const hrsHtml = h > 0 ? `<span class="cal-rate-hrs">(${h}h)</span>` : "";
+            return `<div class="cal-rate-row"><span class="cal-rate-item">${b.label}${hrsHtml}: <strong>${pStr}</strong></span></div>`;
+          })
+          .join("");
         rateNoteEl.innerHTML =
-          `<div class="cal-rate-row"><span class="cal-rate-item accent">총 연장 <strong>${otHours}h</strong> <strong>${otPayStr}</strong></span></div>` +
-          `<div class="cal-rate-row">` +
-            `<span class="cal-rate-item">시급 <strong>${baseRateStr}원</strong>/h</span>` +
-            `<span class="cal-rate-item">연장 <strong>${otRateStr}원</strong>/h</span>` +
-            `<span class="cal-rate-item">야간연장 <strong>${nightOtRateStr}원</strong>/h</span>` +
-          `</div>`;
+          `<div class="cal-rate-col left">` +
+            `<div class="cal-rate-row"><span class="cal-rate-item accent">총 연장 <strong>${otHours}h</strong> <strong>${otPayStr}</strong></span></div>` +
+            `<div class="cal-rate-row">` +
+              `<span class="cal-rate-item">시급 <strong>${baseRateStr}원</strong>/h</span>` +
+              `<span class="cal-rate-item">연장 <strong>${otRateStr}원</strong>/h</span>` +
+              `<span class="cal-rate-item">야간연장 <strong>${nightOtRateStr}원</strong>/h</span>` +
+            `</div>` +
+          `</div>` +
+          `<div class="cal-rate-col right">${addRowsHtml}</div>`;
       }
 
       for (let i = 0; i < firstDow; i++) {
