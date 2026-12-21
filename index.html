@@ -21,6 +21,7 @@
       --night-soft: #e8eefb;
       --holiday: #9a5b13;
       --holiday-soft: #fbf0df;
+      --bonus: #7c3aed;
       --shadow: 0 2px 10px rgba(24, 26, 24, 0.05);
     }
     @media (prefers-color-scheme: dark) {
@@ -40,6 +41,7 @@
         --night-soft: #1a243b;
         --holiday: #f0b15e;
         --holiday-soft: #332512;
+        --bonus: #a78bfa;
         --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
       }
     }
@@ -59,6 +61,7 @@
       --night-soft: #1a243b;
       --holiday: #f0b15e;
       --holiday-soft: #332512;
+      --bonus: #a78bfa;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
 
@@ -1296,6 +1299,7 @@
         <div class="ratio-bar">
           <div class="ratio-seg" id="ratioBase" style="background:var(--night); width:55%;"></div>
           <div class="ratio-seg" id="ratioAllow" style="background:var(--accent); width:43%;"></div>
+          <div class="ratio-seg" id="ratioBonus" style="background:var(--bonus); width:0%;"></div>
           <div class="ratio-seg" id="ratioExtra" style="background:var(--holiday); width:2%;"></div>
         </div>
         <div class="ratio-legend mono" id="ratioLegend">
@@ -1578,6 +1582,8 @@
           </div>
           <input id="manGeunToggle" type="checkbox" checked />
         </label>
+        <div class="kv" id="fixedBonusRow" style="display:none;"><span class="k">상여금</span><span class="v mono" id="fixedBonusVal">0원</span></div>
+        <div class="kv" id="fixedIncentiveRow" style="display:none;"><span class="k">성과금</span><span class="v mono" id="fixedIncentiveVal">0원</span></div>
         <div class="kv">
           <span class="k">예상 공제 <small id="taxInfo" style="color: var(--accent); font-weight: 600;"></small></span>
           <div class="tax-pills" id="taxPills">
@@ -1627,10 +1633,19 @@
             <input id="setManGeunPay" class="mono" type="number" inputmode="numeric" min="0" step="1" value="100000" />
           </div>
           <div class="field">
+            <label for="setBonus">상여금 (이번 달 반영)</label>
+            <input id="setBonus" class="mono" type="number" inputmode="numeric" min="0" step="1" value="0" />
+          </div>
+          <div class="field">
+            <label for="setIncentive">성과금 (이번 달 반영)</label>
+            <input id="setIncentive" class="mono" type="number" inputmode="numeric" min="0" step="1" value="0" />
+          </div>
+          <div class="field">
             <label for="setBaseRate">통상시급 (원/h)</label>
             <input id="setBaseRate" class="mono" type="number" inputmode="decimal" min="0" step="any" value="12712.344498" />
           </div>
         </div>
+        <div style="font-size:11.5px; color:var(--ink-muted); margin-top:8px; line-height:1.5;">🎁 상여금·성과금은 이번 달 세전 총액에 합산되어 4대보험·소득세와 실수령액·급여명세서에 반영돼요. 통상시급 자동 계산(÷209h)에는 포함되지 않아요.</div>
         <div class="salary-rate-row">
           <button type="button" class="btn-save-month salary-auto-btn" id="autoRateBtn">🧮 자동 계산 (÷209h)</button>
           <span class="salary-rate-preview mono" id="autoRateHint">자동 계산값 12,712.344498원 = 2,656,880원 ÷ 209h</span>
@@ -1707,7 +1722,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.10 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.11 (2026-12-21)</strong><br/>
+            • 💰 급여 · 통상시급 설정에 상여금·성과금 입력칸 추가
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.10 (2026-12-21)</strong><br/>
             • 💰 도구 탭에서 기본급·고정수당·만근수당·통상시급 직접 수정 및 자동 계산 지원<br/>
             • 🔢 통상시급 표시 소수점 자리 선택 추가 (0/2/4/6자리)<br/>
             • 📉 연도별 최저시급(2025~2027년 고시 반영) 표시 추가 — 달력 연도에 맞춰 자동 전환
@@ -1790,6 +1809,8 @@
       fixedAllow: "salary_fixed_allow_v1",
       meal: "salary_meal_v1",
       manGeunPay: "salary_mangeun_pay_v1",
+      bonus: "salary_bonus_v1",
+      incentive: "salary_incentive_v1",
       baseRate: "salary_rate_v1",
       rateDecimals: "salary_rate_decimals_v1"
     };
@@ -1799,6 +1820,8 @@
       fixedAllow: 400000,
       meal: 200000,
       manGeunPay: 100000,
+      bonus: 0,
+      incentive: 0,
       baseRate: 2656880 / 209, // 12,712.344498원 ((기본+고정수당+식대+만근수당) ÷ 209h)
       rateDecimals: 6
     };
@@ -1829,6 +1852,8 @@
         fixedAllow: loadStoredNumber(SALARY_KEYS.fixedAllow, SALARY_DEFAULTS.fixedAllow),
         meal: loadStoredNumber(SALARY_KEYS.meal, SALARY_DEFAULTS.meal),
         manGeunPay: loadStoredNumber(SALARY_KEYS.manGeunPay, SALARY_DEFAULTS.manGeunPay),
+        bonus: loadStoredNumber(SALARY_KEYS.bonus, SALARY_DEFAULTS.bonus),
+        incentive: loadStoredNumber(SALARY_KEYS.incentive, SALARY_DEFAULTS.incentive),
         baseRate: storedRate > 0 ? storedRate : SALARY_DEFAULTS.baseRate,
         rateDecimals: Number.isInteger(decNum) && decNum >= 0 && decNum <= 6 ? decNum : SALARY_DEFAULTS.rateDecimals
       };
@@ -1843,6 +1868,9 @@
       BASE_RATE = SALARY.baseRate;
       FIXED_BASE = SALARY.basic + SALARY.fixedOvertime + SALARY.fixedAllow + SALARY.meal;
       MAN_GEUN = SALARY.manGeunPay;
+    }
+    function getBonusTotal() {
+      return (Number(SALARY.bonus) || 0) + (Number(SALARY.incentive) || 0);
     }
     function fmtRate(rate, decimals) {
       const d = decimals === undefined ? SALARY.rateDecimals : decimals;
@@ -2144,7 +2172,10 @@
         extra += calcEntryPay(item.type, item.hours, item.withNight, item.date);
         hoursSum += Number(item.hours) || 0;
       });
-      const gross = fixed + extra;
+      const bonus = Number(SALARY.bonus) || 0;
+      const incentive = Number(SALARY.incentive) || 0;
+      const bonusPay = bonus + incentive;
+      const gross = fixed + extra + bonusPay;
       const deduction = taxMode === "auto"
         ? calcAutoDeduction(gross)
         : Math.round(gross * (Number(taxMode) / 100));
@@ -2160,15 +2191,21 @@
       const basePart = SALARY.basic;
       const allowPart = Math.max(0, fixed - basePart);
       const extraPart = Math.max(0, extra);
-      const sumPart = Math.max(1, basePart + allowPart + extraPart);
+      const bonusPart = Math.max(0, bonusPay);
+      const sumPart = Math.max(1, basePart + allowPart + extraPart + bonusPart);
       const pBase = Math.round((basePart / sumPart) * 100);
       const pExtra = Math.round((extraPart / sumPart) * 100);
-      const pAllow = Math.max(0, 100 - pBase - pExtra);
+      const pBonus = bonusPart > 0 ? Math.round((bonusPart / sumPart) * 100) : 0;
+      const pAllow = Math.max(0, 100 - pBase - pExtra - pBonus);
       document.getElementById("ratioBase").style.width = pBase + "%";
       document.getElementById("ratioAllow").style.width = pAllow + "%";
+      const ratioBonusEl = document.getElementById("ratioBonus");
+      if (ratioBonusEl) ratioBonusEl.style.width = pBonus + "%";
       document.getElementById("ratioExtra").style.width = pExtra + "%";
       document.getElementById("ratioLegend").innerHTML =
-        `<span>기본 ${pBase}%</span><span>고정수당 ${pAllow}%</span><span>추가 ${pExtra}%</span>`;
+        `<span>기본 ${pBase}%</span><span>고정수당 ${pAllow}%</span>` +
+        (pBonus > 0 ? `<span>상여·성과 ${pBonus}%</span>` : "") +
+        `<span>추가 ${pExtra}%</span>`;
 
       // 3번: 회사 급여명세서 표 렌더링
       const psBody = document.getElementById("payslipBody");
@@ -2179,6 +2216,8 @@
           ...(SALARY.fixedAllow > 0 ? [["고정수당", SALARY.fixedAllow]] : []),
           ...(SALARY.meal > 0 ? [["식대 (비과세)", SALARY.meal]] : []),
           ...(manGeun ? [["만근수당", MAN_GEUN]] : []),
+          ...(bonus > 0 ? [["상여금", bonus]] : []),
+          ...(incentive > 0 ? [["성과금", incentive]] : []),
           ...(extra !== 0 ? [[extra >= 0 ? "추가 연장·특근수당" : "조퇴·결근 공제", extra]] : []),
           ["지급 총액 (세전)", gross],
           ["예상 세금·4대보험", -deduction],
@@ -2715,7 +2754,7 @@
       const fixed = FIXED_BASE + (manGeun ? MAN_GEUN : 0);
       let extra = 0;
       logs.forEach(item => { extra += calcEntryPay(item.type, item.hours, item.withNight, item.date); });
-      const curGross = fixed + extra;
+      const curGross = fixed + extra + getBonusTotal();
       const curDed = taxMode === "auto" ? calcAutoDeduction(curGross) : Math.round(curGross * (Number(taxMode) / 100));
       const curNet = curGross - curDed;
 
@@ -2794,7 +2833,8 @@
           hoursSum += Number(item.hours) || 0;
         });
       }
-      const gross = fixed + extra;
+      const nowYm = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+      const gross = fixed + extra + (monthKey === nowYm ? getBonusTotal() : 0);
       const deduction = taxMode === "auto"
         ? calcAutoDeduction(gross)
         : Math.round(gross * (Number(taxMode) / 100));
@@ -3283,6 +3323,10 @@
       rowVis("fixedOvertimeRow", SALARY.fixedOvertime > 0);
       rowVis("fixedAllowRow", SALARY.fixedAllow > 0);
       rowVis("fixedMealRow", SALARY.meal > 0);
+      setText("fixedBonusVal", fmt(Number(SALARY.bonus) || 0));
+      setText("fixedIncentiveVal", fmt(Number(SALARY.incentive) || 0));
+      rowVis("fixedBonusRow", (Number(SALARY.bonus) || 0) > 0);
+      rowVis("fixedIncentiveRow", (Number(SALARY.incentive) || 0) > 0);
 
       // 설정 카드: 소수점 자리 · 미리보기
       document.querySelectorAll("#rateDecimalPills .tax-pill").forEach(b => {
@@ -3320,6 +3364,8 @@
         fixedAllow: "setFixedAllow",
         meal: "setMeal",
         manGeunPay: "setManGeunPay",
+        bonus: "setBonus",
+        incentive: "setIncentive",
         baseRate: "setBaseRate"
       };
       function setStatus(msg, isWarn) {
