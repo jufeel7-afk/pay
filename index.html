@@ -1055,6 +1055,84 @@
       font-family: inherit;
     }
 
+    /* 급여 · 통상시급 설정 카드 */
+    .salary-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .salary-fields .field { min-width: 0; }
+    .salary-fields .field input { width: 100%; min-width: 0; }
+    .salary-rate-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-save-month.salary-auto-btn { padding: 9px 12px; font-size: 12.5px; }
+    .salary-rate-preview {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .salary-dec-block { margin-top: 12px; }
+    .salary-sub-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+    #rateDecimalPills { flex-wrap: wrap; }
+    .salary-dec-block .tax-pill, .salary-mw-pills .tax-pill {
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+    .salary-display-preview {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .salary-minwage-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+    .salary-minwage-head strong { color: var(--ink); }
+    .salary-minwage-diff { margin-top: 2px; }
+    .salary-mw-pills { flex-wrap: wrap; margin-top: 8px; }
+    .salary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .salary-save-btn {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .salary-save-btn:active { opacity: 0.9; transform: scale(0.99); }
+    .salary-status {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
     /* Bottom Fixed Navigation Bar */
     .main-tabs {
       position: fixed;
@@ -1177,7 +1255,7 @@
     <!-- Hero Summary -->
     <section class="hero span-2">
       <div class="hero-top">
-        <span class="badge">통상시급 <span class="mono">12,712.344498원</span></span>
+        <span class="badge" id="baseRateBadge" role="button" tabindex="0" title="통상시급 설정 열기" style="cursor:pointer;">통상시급 <span class="mono" id="baseRateBadgeVal">12,712.344498원</span></span>
         <div style="display:flex; align-items:center; gap:6px;">
           <span class="month-chip mono" id="paydayBadge" style="color:var(--accent);">월급날 D-23</span>
           <button type="button" class="theme-btn" id="helpToggleBtn" title="계산 공식 도움말">❓</button>
@@ -1186,7 +1264,7 @@
       </div>
       <div id="helpBox" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); font-size:12px; line-height:1.55; color:var(--ink-muted);">
         <strong style="color:var(--ink);">📖 계산 공식 요약</strong><br/>
-        • 통상시급: <span class="mono">12,712.344498원</span> (2,656,880원 ÷ 209h)<br/>
+        • 통상시급: <span class="mono" id="helpBaseRateVal">12,712.344498원</span> <span id="helpBaseRateBasis">(2,656,880원 ÷ 209h)</span><br/>
         • 연장·휴일특근: <span class="mono">시급 × 1.5배</span> (야간 22~06시 포함 시 +0.5배)<br/>
         • 야간연장: <span class="mono">시급 × 2.0배</span> (연장 1.5 + 야간 0.5)<br/>
         • 조퇴·지각: <span class="mono">빠진 시간 × 1.0배 차감</span> · 결근: <span class="mono">평일 일당 차감</span><br/>
@@ -1489,14 +1567,14 @@
       </h2>
 
       <div class="kv-list">
-        <div class="kv"><span class="k">기본급</span><span class="v mono">1,956,880원</span></div>
-        <div class="kv"><span class="k">고정 연장수당</span><span class="v mono">828,573원</span></div>
-        <div class="kv"><span class="k">지게차 수당</span><span class="v mono">400,000원</span></div>
-        <div class="kv"><span class="k">식대 (비과세)</span><span class="v mono">200,000원</span></div>
+        <div class="kv" id="fixedBasicRow"><span class="k">기본급</span><span class="v mono" id="fixedBasicVal">1,956,880원</span></div>
+        <div class="kv" id="fixedOvertimeRow"><span class="k">고정 연장수당</span><span class="v mono" id="fixedOvertimeVal">828,573원</span></div>
+        <div class="kv" id="fixedAllowRow"><span class="k">고정수당 (지게차 등)</span><span class="v mono" id="fixedAllowVal">400,000원</span></div>
+        <div class="kv" id="fixedMealRow"><span class="k">식대 (비과세)</span><span class="v mono" id="fixedMealVal">200,000원</span></div>
         <label class="check-row" style="margin: 4px 0;">
           <div>
             <span>만근수당 포함</span>
-            <small>만근 시 +100,000원</small>
+            <small id="manGeunHint">만근 시 +100,000원</small>
           </div>
           <input id="manGeunToggle" type="checkbox" checked />
         </label>
@@ -1525,6 +1603,64 @@
     </section>
     </div>
     <div class="tab-panel stack span-2" data-panel="settings">
+      <section class="card" id="salarySettingsCard">
+        <h2 class="card-title">💰 급여 · 통상시급 설정 <small>급여명세서 기준</small></h2>
+        <div class="salary-fields">
+          <div class="field">
+            <label for="setBasic">기본급</label>
+            <input id="setBasic" class="mono" type="number" inputmode="numeric" min="0" step="1" value="1956880" />
+          </div>
+          <div class="field">
+            <label for="setFixedOt">고정연장수당</label>
+            <input id="setFixedOt" class="mono" type="number" inputmode="decimal" min="0" step="any" value="828573" />
+          </div>
+          <div class="field">
+            <label for="setFixedAllow">고정수당 (지게차 등)</label>
+            <input id="setFixedAllow" class="mono" type="number" inputmode="numeric" min="0" step="1" value="400000" />
+          </div>
+          <div class="field">
+            <label for="setMeal">식대 (비과세)</label>
+            <input id="setMeal" class="mono" type="number" inputmode="numeric" min="0" step="1" value="200000" />
+          </div>
+          <div class="field">
+            <label for="setManGeunPay">만근수당</label>
+            <input id="setManGeunPay" class="mono" type="number" inputmode="numeric" min="0" step="1" value="100000" />
+          </div>
+          <div class="field">
+            <label for="setBaseRate">통상시급 (원/h)</label>
+            <input id="setBaseRate" class="mono" type="number" inputmode="decimal" min="0" step="any" value="12712.344498" />
+          </div>
+        </div>
+        <div class="salary-rate-row">
+          <button type="button" class="btn-save-month salary-auto-btn" id="autoRateBtn">🧮 자동 계산 (÷209h)</button>
+          <span class="salary-rate-preview mono" id="autoRateHint">자동 계산값 12,712.344498원 = 2,656,880원 ÷ 209h</span>
+        </div>
+        <div class="salary-dec-block">
+          <div class="salary-sub-label">통상시급 표시 소수점 자리</div>
+          <div class="tax-pills" id="rateDecimalPills">
+            <button type="button" class="tax-pill" data-dec="0">0자리 (정수)</button>
+            <button type="button" class="tax-pill" data-dec="2">2자리</button>
+            <button type="button" class="tax-pill" data-dec="4">4자리</button>
+            <button type="button" class="tax-pill active" data-dec="6">6자리</button>
+          </div>
+          <div class="salary-display-preview mono" id="rateDisplayPreview">현재 표시: 12,712.344498원</div>
+        </div>
+        <div class="salary-minwage-box">
+          <div class="salary-minwage-head">📉 <span id="mwYearLabel">2026년</span> 최저시급 <strong class="mono" id="mwHourly">10,320원</strong> · 월 209h <strong class="mono" id="mwMonthly">2,156,880원</strong></div>
+          <div class="salary-minwage-diff" id="mwDiff">내 통상시급 <strong class="mono" style="color:var(--ink);">12,712.344498원</strong> · 최저시급 대비 <strong class="mono" style="color:var(--accent);">+2,392원 (+23.2%)</strong> · 1.23배</div>
+          <div class="tax-pills salary-mw-pills" id="minWageYearPills">
+            <button type="button" class="tax-pill" data-mwyear="2025">2025 · 10,030원</button>
+            <button type="button" class="tax-pill active" data-mwyear="2026">2026 · 10,320원</button>
+            <button type="button" class="tax-pill" data-mwyear="2027">2027 · 10,700원</button>
+          </div>
+        </div>
+        <div class="salary-actions">
+          <button type="button" class="salary-save-btn" id="salarySaveBtn">저장</button>
+          <button type="button" class="btn-ghost" id="salaryResetBtn">기본값 복원</button>
+          <span class="salary-status mono" id="salaryStatus"></span>
+        </div>
+      </section>
+
       <section class="card">
         <h2 class="card-title">⏰ 출퇴근 시간 설정 <small>상단 실시간 카운터 기준</small></h2>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -1571,7 +1707,13 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.9 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.10 (2026-12-21)</strong><br/>
+            • 💰 도구 탭에서 기본급·고정수당·만근수당·통상시급 직접 수정 및 자동 계산 지원<br/>
+            • 🔢 통상시급 표시 소수점 자리 선택 추가 (0/2/4/6자리)<br/>
+            • 📉 연도별 최저시급(2025~2027년 고시 반영) 표시 추가 — 달력 연도에 맞춰 자동 전환
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.9 (2026-12-21)</strong><br/>
             • 📱 월별 급여 기록 보관함 모바일 가로 넘침·드래그 현상 수정
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -1641,9 +1783,90 @@
   </div>
 
   <script>
-    const BASE_RATE = 2656880 / 209; // 12,712.344498원 ((기본+지게차+식대+만근) ÷ 209h)
-    const FIXED_BASE = 1956880 + 828573 + 400000 + 200000; // 3,385,453
-    const MAN_GEUN = 100000;
+    // 급여 · 통상시급 설정 (저장된 값이 없으면 기존 기본값 그대로 사용, 초기 로드 시 저장하지 않음)
+    const SALARY_KEYS = {
+      basic: "salary_basic_v1",
+      fixedOvertime: "salary_fixed_ot_v1",
+      fixedAllow: "salary_fixed_allow_v1",
+      meal: "salary_meal_v1",
+      manGeunPay: "salary_mangeun_pay_v1",
+      baseRate: "salary_rate_v1",
+      rateDecimals: "salary_rate_decimals_v1"
+    };
+    const SALARY_DEFAULTS = {
+      basic: 1956880,
+      fixedOvertime: 828573,
+      fixedAllow: 400000,
+      meal: 200000,
+      manGeunPay: 100000,
+      baseRate: 2656880 / 209, // 12,712.344498원 ((기본+고정수당+식대+만근수당) ÷ 209h)
+      rateDecimals: 6
+    };
+    // 최저임금위원회 고시 연도별 최저시급 (월 209h 환산 = 시급 × 209)
+    const MIN_WAGE_BY_YEAR = {
+      2024: 9860,
+      2025: 10030,
+      2026: 10320,
+      2027: 10700
+    };
+
+    function loadStoredNumber(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null || raw === "") return fallback;
+        const n = Number(raw);
+        return Number.isFinite(n) && n >= 0 ? n : fallback;
+      } catch { return fallback; }
+    }
+    function loadSalaryCfg() {
+      let decRaw = null;
+      try { decRaw = localStorage.getItem(SALARY_KEYS.rateDecimals); } catch {}
+      const decNum = decRaw === null || decRaw === "" ? NaN : Number(decRaw);
+      const storedRate = loadStoredNumber(SALARY_KEYS.baseRate, SALARY_DEFAULTS.baseRate);
+      return {
+        basic: loadStoredNumber(SALARY_KEYS.basic, SALARY_DEFAULTS.basic),
+        fixedOvertime: loadStoredNumber(SALARY_KEYS.fixedOvertime, SALARY_DEFAULTS.fixedOvertime),
+        fixedAllow: loadStoredNumber(SALARY_KEYS.fixedAllow, SALARY_DEFAULTS.fixedAllow),
+        meal: loadStoredNumber(SALARY_KEYS.meal, SALARY_DEFAULTS.meal),
+        manGeunPay: loadStoredNumber(SALARY_KEYS.manGeunPay, SALARY_DEFAULTS.manGeunPay),
+        baseRate: storedRate > 0 ? storedRate : SALARY_DEFAULTS.baseRate,
+        rateDecimals: Number.isInteger(decNum) && decNum >= 0 && decNum <= 6 ? decNum : SALARY_DEFAULTS.rateDecimals
+      };
+    }
+
+    let SALARY = loadSalaryCfg();
+    let BASE_RATE = SALARY.baseRate;
+    let FIXED_BASE = SALARY.basic + SALARY.fixedOvertime + SALARY.fixedAllow + SALARY.meal;
+    let MAN_GEUN = SALARY.manGeunPay;
+
+    function syncSalaryDerived() {
+      BASE_RATE = SALARY.baseRate;
+      FIXED_BASE = SALARY.basic + SALARY.fixedOvertime + SALARY.fixedAllow + SALARY.meal;
+      MAN_GEUN = SALARY.manGeunPay;
+    }
+    function fmtRate(rate, decimals) {
+      const d = decimals === undefined ? SALARY.rateDecimals : decimals;
+      return Number(rate).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtRateInput(n) {
+      return String(Math.round(Number(n) * 1e6) / 1e6);
+    }
+    function computeAutoBaseRate(cfg) {
+      const c = cfg || SALARY;
+      return (c.basic + c.fixedAllow + c.meal + c.manGeunPay) / 209;
+    }
+    function getMinWageInfo(year) {
+      const y = Number(year) || new Date().getFullYear();
+      const years = Object.keys(MIN_WAGE_BY_YEAR).map(Number).sort((a, b) => a - b);
+      const first = years[0];
+      const last = years[years.length - 1];
+      let baseYear = y;
+      let exact = true;
+      if (y > last) { baseYear = last; exact = false; }
+      else if (y < first) { baseYear = first; exact = false; }
+      const hourly = MIN_WAGE_BY_YEAR[baseYear];
+      return { year: y, baseYear, exact, hourly, monthly: hourly * 209 };
+    }
 
     const DEFAULT_LOGS = [
       { id: "dec-11", date: "2026-12-11", type: "night_overtime", hours: 1, withNight: false },
@@ -1695,7 +1918,7 @@
     }
 
     function calcAutoDeduction(gross) {
-      const taxable = Math.max(0, gross - 200000);
+      const taxable = Math.max(0, gross - SALARY.meal);
       const is2027Plus = new Date().getFullYear() >= 2027;
       const insRate = is2027Plus ? 0.09655 : 0.09405; // 2027년 국민연금 등 4대보험 요율 개정 자동 반영
       const ins = taxable * insRate;
@@ -1792,7 +2015,7 @@
         const dow = new Date(y, m - 1, d).getDay();
         if (dow !== 0 && dow !== 6) weekdays += 1;
       }
-      return weekdays > 0 ? Math.round(FIXED_BASE / weekdays) : 147194;
+      return weekdays > 0 ? Math.round(FIXED_BASE / weekdays) : Math.round(FIXED_BASE / 23);
     }
 
     function calcEntryPay(type, hours, withNight, dateStr) {
@@ -1934,7 +2157,7 @@
       document.getElementById("totalHours").textContent = (Math.round(hoursSum * 10) / 10) + "h";
       document.getElementById("fixedTotal").textContent = fmt(fixed);
 
-      const basePart = 1956880;
+      const basePart = SALARY.basic;
       const allowPart = Math.max(0, fixed - basePart);
       const extraPart = Math.max(0, extra);
       const sumPart = Math.max(1, basePart + allowPart + extraPart);
@@ -1951,10 +2174,10 @@
       const psBody = document.getElementById("payslipBody");
       if (psBody) {
         const rows = [
-          ["기본급", 1956880],
-          ...(FIXED_BASE > 2600000 ? [["고정 연장수당", 828573]] : []),
-          ["지게차 수당", 400000],
-          ["식대 (비과세)", 200000],
+          ["기본급", SALARY.basic],
+          ...(SALARY.fixedOvertime > 0 ? [["고정 연장수당", SALARY.fixedOvertime]] : []),
+          ...(SALARY.fixedAllow > 0 ? [["고정수당", SALARY.fixedAllow]] : []),
+          ...(SALARY.meal > 0 ? [["식대 (비과세)", SALARY.meal]] : []),
           ...(manGeun ? [["만근수당", MAN_GEUN]] : []),
           ...(extra !== 0 ? [[extra >= 0 ? "추가 연장·특근수당" : "조퇴·결근 공제", extra]] : []),
           ["지급 총액 (세전)", gross],
@@ -2056,6 +2279,7 @@
         }).join("");
       }
       renderPreview();
+      refreshSalaryUI();
     }
 
     document.querySelectorAll("#typeSeg button").forEach(btn => {
@@ -2323,9 +2547,12 @@
         : `(${otPay.toLocaleString("ko-KR")}원)`;
       const rateNoteEl = document.getElementById("calRateNote");
       if (rateNoteEl) {
-        const baseRateStr = Math.round(BASE_RATE).toLocaleString("ko-KR");
-        const otRateStr = Math.round(BASE_RATE * 1.5).toLocaleString("ko-KR");
-        const nightOtRateStr = Math.round(BASE_RATE * 2.0).toLocaleString("ko-KR");
+        const baseRateStr = fmtRate(BASE_RATE);
+        const otRateStr = fmtRate(BASE_RATE * 1.5);
+        const nightOtRateStr = fmtRate(BASE_RATE * 2.0);
+        const mw = getMinWageInfo(calYear);
+        const mwYearTxt = mw.exact ? `${mw.year}년` : `${mw.year}년(${mw.baseYear}년 고시)`;
+        const mwLineHtml = `<div class="cal-rate-row"><span class="cal-rate-item cal-minwage">📉 ${mwYearTxt} 최저시급 <strong>${mw.hourly.toLocaleString("ko-KR")}원</strong>/h</span></div>`;
         // 이번 달 추가근무 비용을 연장(1.5배)·야간 가산(0.5배)·휴일특근으로 분리 합산
         // 기록별 calcEntryPay 반올림과 1원도 어긋나지 않게 nightPart를 먼저 반올림하고 나머지를 연장(또는 휴일특근) 몫으로 둠
         const addBuckets = [
@@ -2384,6 +2611,7 @@
               `<span class="cal-rate-item">연장 <strong>${otRateStr}원</strong>/h</span>` +
               `<span class="cal-rate-item">야간연장 <strong>${nightOtRateStr}원</strong>/h</span>` +
             `</div>` +
+            mwLineHtml +
           `</div>` +
           `<div class="cal-rate-col right">${addRowsHtml}${totalRowHtml}</div>`;
       }
@@ -2792,17 +3020,24 @@
     });
 
     // 5. 내년 급여 인상 시뮬레이터
+    function renderRaiseSim() {
+      const active = document.querySelector("#raisePills .tax-pill.active");
+      const pct = active ? (Number(active.dataset.raise) || 0) : 0;
+      const mult = 1 + pct / 100;
+      const simRate = Math.round(BASE_RATE * mult);
+      const simMonthly = Math.round((FIXED_BASE + (manGeun ? MAN_GEUN : 0)) * mult);
+      const rEl = document.getElementById("simRate");
+      const mEl = document.getElementById("simMonthly");
+      const aEl = document.getElementById("simAnnual");
+      if (rEl) rEl.textContent = fmt(simRate);
+      if (mEl) mEl.textContent = fmt(simMonthly);
+      if (aEl) aEl.textContent = fmt(simMonthly * 12);
+    }
     document.querySelectorAll("#raisePills .tax-pill").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#raisePills .tax-pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const pct = Number(btn.dataset.raise) || 0;
-        const mult = 1 + pct / 100;
-        const simRate = Math.round(BASE_RATE * mult);
-        const simMonthly = Math.round((FIXED_BASE + MAN_GEUN) * mult);
-        document.getElementById("simRate").textContent = fmt(simRate);
-        document.getElementById("simMonthly").textContent = fmt(simMonthly);
-        document.getElementById("simAnnual").textContent = fmt(simMonthly * 12);
+        renderRaiseSim();
       });
     });
 
@@ -3020,6 +3255,190 @@
         };
         r.readAsText(f);
       });
+    })();
+
+    // 11. 급여 · 통상시급 설정
+    function refreshSalaryUI() {
+      const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+      // 상단 통상시급 배지 · 도움말
+      setText("baseRateBadgeVal", fmtRate(BASE_RATE) + "원");
+      setText("helpBaseRateVal", fmtRate(BASE_RATE) + "원");
+      const autoRate = computeAutoBaseRate();
+      const autoBasis = SALARY.basic + SALARY.fixedAllow + SALARY.meal + SALARY.manGeunPay;
+      setText("helpBaseRateBasis", Math.abs(BASE_RATE - autoRate) < 0.0001
+        ? `(${autoBasis.toLocaleString("ko-KR")}원 ÷ 209h)`
+        : "(직접 설정)");
+
+      // 기록 탭 · 고정 급여 내역
+      setText("fixedBasicVal", fmt(SALARY.basic));
+      setText("fixedOvertimeVal", fmt(SALARY.fixedOvertime));
+      setText("fixedAllowVal", fmt(SALARY.fixedAllow));
+      setText("fixedMealVal", fmt(SALARY.meal));
+      setText("manGeunHint", `만근 시 +${fmt(MAN_GEUN)}`);
+      const rowVis = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? "" : "none"; };
+      rowVis("fixedOvertimeRow", SALARY.fixedOvertime > 0);
+      rowVis("fixedAllowRow", SALARY.fixedAllow > 0);
+      rowVis("fixedMealRow", SALARY.meal > 0);
+
+      // 설정 카드: 소수점 자리 · 미리보기
+      document.querySelectorAll("#rateDecimalPills .tax-pill").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.dec) === SALARY.rateDecimals);
+      });
+      setText("rateDisplayPreview", `현재 표시: ${fmtRate(BASE_RATE)}원`);
+      setText("autoRateHint", `자동 계산값 ${fmtRate(autoRate)}원 = ${autoBasis.toLocaleString("ko-KR")}원 ÷ 209h`);
+
+      // 최저시급 (달력에서 보고 있는 연도 기준)
+      const mw = getMinWageInfo(calYear);
+      setText("mwYearLabel", mw.exact ? `${mw.year}년` : `${mw.year}년 (${mw.baseYear}년 고시 기준)`);
+      setText("mwHourly", mw.hourly.toLocaleString("ko-KR") + "원");
+      setText("mwMonthly", mw.monthly.toLocaleString("ko-KR") + "원");
+      const diffEl = document.getElementById("mwDiff");
+      if (diffEl) {
+        const diff = BASE_RATE - mw.hourly;
+        const up = diff >= 0;
+        const pct = mw.hourly > 0 ? Math.abs(diff / mw.hourly * 100) : 0;
+        const mult = mw.hourly > 0 ? BASE_RATE / mw.hourly : 0;
+        const sign = up ? "+" : "-";
+        diffEl.innerHTML = `내 통상시급 <strong class="mono" style="color:var(--ink);">${fmtRate(BASE_RATE)}원</strong> · 최저시급 대비 <strong class="mono" style="color:${up ? "var(--accent)" : "var(--warn)"};">${sign}${Math.round(Math.abs(diff)).toLocaleString("ko-KR")}원 (${sign}${pct.toFixed(1)}%)</strong> · ${mult.toFixed(2)}배`;
+      }
+      document.querySelectorAll("#minWageYearPills .tax-pill").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.mwyear) === mw.baseYear);
+      });
+
+      renderRaiseSim();
+      updateLiveDayCounter();
+    }
+
+    (function initSalarySettings() {
+      const fieldMap = {
+        basic: "setBasic",
+        fixedOvertime: "setFixedOt",
+        fixedAllow: "setFixedAllow",
+        meal: "setMeal",
+        manGeunPay: "setManGeunPay",
+        baseRate: "setBaseRate"
+      };
+      function setStatus(msg, isWarn) {
+        const el = document.getElementById("salaryStatus");
+        if (!el) return;
+        el.textContent = msg || "";
+        el.style.color = isWarn ? "var(--warn)" : "var(--accent)";
+      }
+      function saveKey(key, value) {
+        try { localStorage.setItem(SALARY_KEYS[key], String(value)); } catch {}
+      }
+      function populateInputs() {
+        Object.entries(fieldMap).forEach(([k, id]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.value = k === "baseRate" ? fmtRateInput(SALARY.baseRate) : String(SALARY[k]);
+        });
+      }
+      function readInputs() {
+        const out = {};
+        const invalid = [];
+        Object.entries(fieldMap).forEach(([k, id]) => {
+          const el = document.getElementById(id);
+          if (!el) { out[k] = SALARY[k]; return; }
+          const raw = el.value.trim();
+          const curText = k === "baseRate" ? fmtRateInput(SALARY.baseRate) : String(SALARY[k]);
+          if (raw === curText) { out[k] = SALARY[k]; return; } // 변경 없으면 기존 값(정밀도) 유지
+          const n = raw === "" ? NaN : Number(raw);
+          if (!Number.isFinite(n) || n < 0) { invalid.push(k); out[k] = SALARY[k]; }
+          else out[k] = n;
+        });
+        return { cfg: out, invalid };
+      }
+      function commitInputs(statusMsg) {
+        const { cfg, invalid } = readInputs();
+        if (invalid.length) { setStatus("⚠️ 0 이상의 숫자를 입력해 주세요", true); return false; }
+        SALARY = { ...SALARY, ...cfg };
+        syncSalaryDerived();
+        Object.keys(fieldMap).forEach(k => saveKey(k, SALARY[k]));
+        setStatus(statusMsg || "✅ 저장했어요");
+        render();
+        return true;
+      }
+
+      populateInputs();
+
+      Object.entries(fieldMap).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", () => {
+          const raw = el.value.trim();
+          const n = raw === "" ? NaN : Number(raw);
+          if (!Number.isFinite(n) || n < 0) { setStatus("⚠️ 0 이상의 숫자를 입력해 주세요", true); return; }
+          SALARY[k] = n;
+          saveKey(k, n);
+          syncSalaryDerived();
+          setStatus("✅ 저장됨");
+          render();
+        });
+      });
+
+      const autoBtn = document.getElementById("autoRateBtn");
+      if (autoBtn) autoBtn.addEventListener("click", () => {
+        const { cfg, invalid } = readInputs();
+        if (invalid.length) { setStatus("⚠️ 0 이상의 숫자를 입력해 주세요", true); return; }
+        SALARY = { ...SALARY, ...cfg };
+        SALARY.baseRate = Math.round(computeAutoBaseRate(SALARY) * 1e6) / 1e6;
+        syncSalaryDerived();
+        Object.keys(fieldMap).forEach(k => saveKey(k, SALARY[k]));
+        populateInputs();
+        setStatus(`🧮 자동 계산 완료: ${fmtRate(SALARY.baseRate)}원`);
+        render();
+      });
+
+      const saveBtn = document.getElementById("salarySaveBtn");
+      if (saveBtn) saveBtn.addEventListener("click", () => {
+        if (commitInputs("✅ 저장했어요")) populateInputs();
+      });
+
+      const resetBtn = document.getElementById("salaryResetBtn");
+      if (resetBtn) resetBtn.addEventListener("click", () => {
+        try { Object.values(SALARY_KEYS).forEach(k => localStorage.removeItem(k)); } catch {}
+        SALARY = { ...SALARY_DEFAULTS };
+        syncSalaryDerived();
+        populateInputs();
+        setStatus("✅ 기본값으로 복원했어요");
+        render();
+      });
+
+      document.querySelectorAll("#rateDecimalPills .tax-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const d = Number(btn.dataset.dec);
+          if (!Number.isInteger(d) || d < 0 || d > 6) return;
+          SALARY.rateDecimals = d;
+          saveKey("rateDecimals", d);
+          setStatus(`✅ 소수점 ${d}자리로 표시`);
+          render();
+        });
+      });
+
+      document.querySelectorAll("#minWageYearPills .tax-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const y = Number(btn.dataset.mwyear);
+          if (!Number.isFinite(y)) return;
+          calYear = y;
+          render();
+        });
+      });
+
+      const badge = document.getElementById("baseRateBadge");
+      if (badge) {
+        const jump = () => {
+          const tabBtn = document.querySelector('.main-tab[data-tab="settings"]');
+          if (tabBtn) tabBtn.click();
+          const card = document.getElementById("salarySettingsCard");
+          if (card) requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "start" }));
+        };
+        badge.addEventListener("click", jump);
+        badge.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(); }
+        });
+      }
     })();
 
     // 7. 실시간 오늘 일당 카운터 (사용자 설정 출퇴근 시간 반영)
