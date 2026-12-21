@@ -71,15 +71,24 @@
       font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 15px;
       line-height: 1.45;
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
 
     .wrap {
+      width: 100%;
       max-width: 820px;
+      min-width: 0;
       margin: 0 auto;
       padding: 16px 14px calc(84px + env(safe-area-inset-bottom));
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
+      overflow-x: hidden;
     }
+    .wrap > * { min-width: 0; max-width: 100%; }
     body.is-wv .wrap {
       padding-top: 46px;
     }
@@ -103,7 +112,7 @@
     @media (min-width: 720px) {
       .wrap {
         padding: 24px 20px calc(84px + env(safe-area-inset-bottom));
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
       }
       .span-2 { grid-column: 1 / -1; }
@@ -212,11 +221,13 @@
       background: var(--surface-2);
       border-radius: 12px;
       margin-bottom: 10px;
-      overflow-x: auto;
+      overflow-x: hidden;
+      max-width: 100%;
+      min-width: 0;
     }
     .hist-bar-col {
-      flex: 1;
-      min-width: 42px;
+      flex: 1 1 0;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -229,6 +240,9 @@
       font-weight: 700;
       color: var(--ink-muted);
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .hist-bar-fill {
       width: 100%;
@@ -243,6 +257,15 @@
       font-size: 10.5px;
       color: var(--ink-muted);
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    @media (max-width: 420px) {
+      .hist-chart { gap: 4px; padding: 10px 4px 4px; }
+      .hist-bar-val { font-size: 9.5px; letter-spacing: -0.02em; }
+      .hist-bar-lbl { font-size: 9px; letter-spacing: -0.03em; }
     }
 
     /* Cards */
@@ -252,6 +275,9 @@
       border-radius: 16px;
       padding: 16px;
       box-shadow: var(--shadow);
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: hidden;
     }
     .card-title {
       font-size: 15px;
@@ -261,7 +287,9 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      min-width: 0;
     }
+    .card-title > * { min-width: 0; }
     .card-title small {
       font-size: 12px;
       font-weight: 500;
@@ -457,8 +485,10 @@
       border: 1px solid var(--line);
       border-radius: 12px;
       background: var(--bg);
+      min-width: 0;
+      max-width: 100%;
     }
-    .log-left { min-width: 0; }
+    .log-left { min-width: 0; flex: 1 1 auto; }
     .log-top {
       display: flex;
       align-items: center;
@@ -520,14 +550,15 @@
       padding-top: 10px;
     }
     .log-date { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
-    .log-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+    .log-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+    .log-meta .nw { white-space: nowrap; }
     .log-right {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
-    .log-pay { font-size: 14px; font-weight: 700; }
+    .log-pay { font-size: 14px; font-weight: 700; white-space: nowrap; }
     .del-btn {
       border: 1px solid var(--warn);
       background: var(--warn-soft);
@@ -927,13 +958,90 @@
 
     .archive-summary {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
       padding: 10px 12px;
       background: var(--surface-2);
       border-radius: 10px;
       margin-bottom: 10px;
       font-size: 13px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .archive-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+    .archive-row > span {
+      min-width: 0;
+      flex: 1 1 auto;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .archive-row > strong {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      text-align: right;
+    }
+    .archive-row.accent > span,
+    .archive-row.accent > strong { color: var(--accent); font-weight: 700; }
+    .archive-row.accent > strong { font-size: 15px; }
+    .archive-row.divider {
+      padding-top: 6px;
+      border-top: 1px dashed var(--line);
+    }
+    .archive-row.total > span { font-weight: 700; }
+    .archive-row.total > strong { color: var(--ink); font-size: 15px; }
+    .archive-row.total small { font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+    @media (max-width: 400px) {
+      .archive-summary { padding: 10px 10px; }
+      .archive-row > strong { font-size: 12.5px; }
+      .archive-row.accent > strong,
+      .archive-row.total > strong { font-size: 14px; }
+    }
+    .reconcile-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      max-width: 100%;
+      min-width: 0;
+    }
+    .reconcile-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .reconcile-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+      min-width: 0;
+    }
+    .reconcile-row input {
+      flex: 1 1 0;
+      width: 0;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .reconcile-row .btn-save-month {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 8px 12px;
+    }
+    #annualTableWrap { max-width: 100%; min-width: 0; }
+    #annualTableWrap table { table-layout: fixed; width: 100%; }
+    #annualTableWrap th, #annualTableWrap td { overflow-wrap: anywhere; }
+    @media (max-width: 420px) {
+      #annualTableWrap table { font-size: 11px; }
+      #annualTableWrap th, #annualTableWrap td { padding: 6px 2px; }
     }
     .btn-save-month {
       border: none;
@@ -1013,23 +1121,26 @@
     .main-tab.active .nav-pill { background: var(--accent-soft); }
     .main-tab.active .nav-pill svg { fill: var(--accent); }
     .main-tab.active .nav-label { color: var(--accent); font-weight: 700; }
-    .tab-panel { display: none; }
+    .tab-panel { display: none; min-width: 0; max-width: 100%; overflow-x: hidden; }
     .tab-panel.active { display: block; }
+    .tab-panel > * { min-width: 0; max-width: 100%; }
     @media (min-width: 720px) {
       .tab-panel.active.grid-2 {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         align-items: start;
       }
       .tab-panel.active.stack {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 14px;
       }
     }
     @media (max-width: 719px) {
       .tab-panel.active {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 14px;
       }
     }
@@ -1305,29 +1416,29 @@
         월별 급여 기록 보관함
         <button type="button" class="btn-save-month" id="saveMonthBtn">이번 달 저장</button>
       </h2>
-      <div class="archive-summary" id="archiveSummary" style="display:none; flex-direction:column; align-items:stretch; gap:6px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="archive-summary" id="archiveSummary" style="display:none;">
+        <div class="archive-row">
           <span style="color:var(--ink-muted);">누적 세전 (<span id="archiveMonthsCount">0</span>개월)</span>
           <strong class="mono" id="archiveTotalGross">0원</strong>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="archive-row">
           <span style="color:var(--ink-muted);">누적 세후</span>
           <strong class="mono" id="archiveTotalNet">0원</strong>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px dashed var(--line);">
-          <span style="color:var(--accent); font-weight:700;">평균 기준 연봉 환산 (×12)</span>
-          <strong class="mono" style="color:var(--accent); font-size:15px;" id="archiveAnnualEst">0원</strong>
+        <div class="archive-row accent divider">
+          <span>평균 기준 연봉 환산 (×12)</span>
+          <strong class="mono" id="archiveAnnualEst">0원</strong>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px dashed var(--line);">
-          <span style="font-weight:700;">💰 입사 후 누적 총 수령액 <small style="font-weight:500; color:var(--ink-muted);">(이번 달 포함)</small></span>
-          <strong class="mono" style="color:var(--ink); font-size:15px;" id="sinceJoinTotalNet">0원</strong>
+        <div class="archive-row total divider">
+          <span>💰 입사 후 누적 총 수령액 <small>(이번 달 포함)</small></span>
+          <strong class="mono" id="sinceJoinTotalNet">0원</strong>
         </div>
       </div>
-      <div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-        <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🏦 실제 통장 입금액 대조</div>
-        <div style="display:flex; gap:6px;">
-          <input id="actualPayInput" class="mono" type="number" placeholder="실제 입금액 (예: 3210000)" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:13px;" />
-          <button type="button" id="actualPayBtn" class="btn-save-month" style="padding:8px 12px;">대조</button>
+      <div class="reconcile-box">
+        <div class="reconcile-title">🏦 실제 통장 입금액 대조</div>
+        <div class="reconcile-row">
+          <input id="actualPayInput" class="mono" type="number" inputmode="numeric" placeholder="실제 입금액 (예: 3210000)" />
+          <button type="button" id="actualPayBtn" class="btn-save-month">대조</button>
         </div>
         <div id="actualPayResult" class="mono" style="font-size:12px; color:var(--ink-muted); margin-top:6px;"></div>
       </div>
@@ -1460,7 +1571,11 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.8 (2026-12-21)</strong><br/>
+            <strong style="color:var(--accent);">v3.9 (2026-12-21)</strong><br/>
+            • 📱 월별 급여 기록 보관함 모바일 가로 넘침·드래그 현상 수정
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.8 (2026-12-21)</strong><br/>
             • 🏠 실수령액 요약 카드를 홈 탭 전용으로 이동, 달력·기록·도구 상단 여백 정리 및 달력 셀 확대
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -2421,7 +2536,7 @@
               <span class="tag overtime mono">${item.month}</span>
               <span class="log-date">추가 ${item.hours}h</span>
             </div>
-            <div class="log-meta mono">세전 ${fmt(item.gross)} · 세금 ${fmt(item.tax ?? Math.max(0, (item.gross || 0) - (item.net || 0)))}</div>
+            <div class="log-meta mono"><span class="nw">세전 ${fmt(item.gross)}</span> <span class="nw">· 세금 ${fmt(item.tax ?? Math.max(0, (item.gross || 0) - (item.net || 0)))}</span></div>
           </div>
           <div class="log-right">
             <span class="log-pay mono">${fmt(item.net)}</span>
