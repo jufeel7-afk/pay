@@ -6,66 +6,73 @@
   <title>주필님 급여 계산기</title>
   <style>
     :root {
-      --bg: #f4f2ec;
-      --surface: #ffffff;
-      --surface-2: #ebe7de;
-      --ink: #181a18;
-      --ink-muted: #666a63;
-      --line: #ddd8cc;
-      --accent: #1d6b43;
-      --accent-soft: #e4f2ea;
-      --accent-ink: #ffffff;
-      --warn: #c84b31;
-      --warn-soft: #fbeae6;
-      --night: #2c4a8c;
-      --night-soft: #e8eefb;
-      --holiday: #9a5b13;
-      --holiday-soft: #fbf0df;
-      --bonus: #7c3aed;
-      --shadow: 0 2px 10px rgba(24, 26, 24, 0.05);
+      color-scheme: light;
+      --bg: #FBF6EF;
+      --surface: #FFFBF6;
+      --surface-2: #F5ECE0;
+      --ink: #2F2721;
+      --ink-muted: #7E6F63;
+      --line: #F0E4D5;
+      --accent: #B04C3B;
+      --accent-soft: #FDECE8;
+      --accent-ink: #FFFFFF;
+      --warn: #A34231;
+      --warn-soft: #FBE7E1;
+      --night: #493670;
+      --night-soft: #F2EDFA;
+      --holiday: #205535;
+      --holiday-soft: #EAF7EE;
+      --bonus: #C8922E;
+      --shadow: 0 2px 10px rgba(163, 121, 80, 0.10);
+      --shadow-up: 0 -4px 16px rgba(163, 121, 80, 0.08);
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #121412;
-        --surface: #1b1e1b;
-        --surface-2: #252925;
-        --ink: #eef0ec;
-        --ink-muted: #9aa097;
-        --line: #2e332e;
-        --accent: #3eb476;
-        --accent-soft: #173324;
-        --accent-ink: #0a1810;
-        --warn: #ff7a5c;
-        --warn-soft: #381e19;
-        --night: #7ea3f5;
-        --night-soft: #1a243b;
-        --holiday: #f0b15e;
-        --holiday-soft: #332512;
-        --bonus: #a78bfa;
+        color-scheme: dark;
+        --bg: #171411;
+        --surface: #1F1B18;
+        --surface-2: #2A2420;
+        --ink: #F4ECE2;
+        --ink-muted: #A8998B;
+        --line: #362F29;
+        --accent: #EE9A8A;
+        --accent-soft: #38231E;
+        --accent-ink: #2B1210;
+        --warn: #FF9B85;
+        --warn-soft: #3C2420;
+        --night: #B9A6D8;
+        --night-soft: #2C243B;
+        --holiday: #9DCFAB;
+        --holiday-soft: #1E3226;
+        --bonus: #E2B36E;
         --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+        --shadow-up: 0 -4px 16px rgba(0, 0, 0, 0.35);
       }
     }
     :root[data-theme="dark"] {
-      --bg: #121412;
-      --surface: #1b1e1b;
-      --surface-2: #252925;
-      --ink: #eef0ec;
-      --ink-muted: #9aa097;
-      --line: #2e332e;
-      --accent: #3eb476;
-      --accent-soft: #173324;
-      --accent-ink: #0a1810;
-      --warn: #ff7a5c;
-      --warn-soft: #381e19;
-      --night: #7ea3f5;
-      --night-soft: #1a243b;
-      --holiday: #f0b15e;
-      --holiday-soft: #332512;
-      --bonus: #a78bfa;
+      color-scheme: dark;
+      --bg: #171411;
+      --surface: #1F1B18;
+      --surface-2: #2A2420;
+      --ink: #F4ECE2;
+      --ink-muted: #A8998B;
+      --line: #362F29;
+      --accent: #EE9A8A;
+      --accent-soft: #38231E;
+      --accent-ink: #2B1210;
+      --warn: #FF9B85;
+      --warn-soft: #3C2420;
+      --night: #B9A6D8;
+      --night-soft: #2C243B;
+      --holiday: #9DCFAB;
+      --holiday-soft: #1E3226;
+      --bonus: #E2B36E;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      --shadow-up: 0 -4px 16px rgba(0, 0, 0, 0.35);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
     html, body {
       margin: 0;
       padding: 0;
@@ -387,7 +394,7 @@
     .field input {
       width: 100%;
       border: 1px solid var(--line);
-      background: var(--bg);
+      background: var(--surface-2);
       color: var(--ink);
       border-radius: 10px;
       padding: 9px 10px;
@@ -407,7 +414,7 @@
     }
     .q-btn {
       border: 1px solid var(--line);
-      background: var(--surface);
+      background: var(--surface-2);
       color: var(--ink);
       border-radius: 8px;
       padding: 6px 10px;
@@ -1405,7 +1412,7 @@
       -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--line);
-      box-shadow: 0 -4px 16px rgba(24, 26, 24, 0.06);
+      box-shadow: var(--shadow-up);
     }
     .main-tab {
       flex: 1 1 0;
@@ -1478,10 +1485,18 @@
         gap: 14px;
       }
     }
-    :root[data-color="navy"] { --accent: #2563eb; --accent-soft: #dbeafe; }
-    :root[data-color="purple"] { --accent: #7c3aed; --accent-soft: #ede9fe; }
-    :root[data-color="orange"] { --accent: #ea580c; --accent-soft: #ffedd5; }
-    :root[data-color="oled"] { --bg: #000000; --surface: #0a0a0a; --surface-2: #141414; --line: #222222; --ink: #f5f5f5; --ink-muted: #9ca3af; }
+    :root[data-color="navy"] { --accent: #35689A; --accent-soft: #EAF5FD; --accent-ink: #FFFFFF; }
+    :root[data-color="purple"] { --accent: #65508F; --accent-soft: #F2EDFA; --accent-ink: #FFFFFF; }
+    :root[data-color="orange"] { --accent: #9A5B12; --accent-soft: #FEF3DC; --accent-ink: #FFFFFF; }
+    :root[data-color="oled"] { color-scheme: dark; --bg: #000000; --surface: #0a0a0a; --surface-2: #141414; --line: #222222; --ink: #f5f5f5; --ink-muted: #9ca3af; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"])[data-color="navy"] { --accent: #8FBDE8; --accent-soft: #1D2C3A; --accent-ink: #0F2A40; }
+      :root:not([data-theme="light"])[data-color="purple"] { --accent: #B9A6D8; --accent-soft: #2C243B; --accent-ink: #241A3A; }
+      :root:not([data-theme="light"])[data-color="orange"] { --accent: #E2B36E; --accent-soft: #3B2E18; --accent-ink: #2D1F07; }
+    }
+    :root[data-theme="dark"][data-color="navy"] { --accent: #8FBDE8; --accent-soft: #1D2C3A; --accent-ink: #0F2A40; }
+    :root[data-theme="dark"][data-color="purple"] { --accent: #B9A6D8; --accent-soft: #2C243B; --accent-ink: #241A3A; }
+    :root[data-theme="dark"][data-color="orange"] { --accent: #E2B36E; --accent-soft: #3B2E18; --accent-ink: #2D1F07; }
   </style>
 </head>
 <body>
@@ -1965,7 +1980,7 @@
         <h2 class="card-title">🎨 컬러 테마 &amp; 배지 설정</h2>
         <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-weight:600;">강조 색상 / OLED 테마</div>
         <div class="tax-pills" id="colorThemePills" style="margin-bottom:14px;">
-          <button type="button" class="tax-pill active" data-ctheme="green">그린</button>
+          <button type="button" class="tax-pill active" data-ctheme="green">코랄</button>
           <button type="button" class="tax-pill" data-ctheme="navy">네이비</button>
           <button type="button" class="tax-pill" data-ctheme="purple">퍼플</button>
           <button type="button" class="tax-pill" data-ctheme="orange">오렌지</button>
@@ -2807,7 +2822,7 @@
       fillEl.style.width = pct + "%";
       if (weekHrs >= 1 && weekHrs <= limit) {
         const shift = (Math.floor(weekHrs) * 25) % 100;
-        fillEl.style.background = "linear-gradient(90deg, #ff595e, #ff924c, #ffca3a, #8ac926, #1982c4, #6a4c93)";
+        fillEl.style.background = "linear-gradient(90deg, var(--pl-coral), var(--pl-amber), var(--pl-sage), var(--pl-sky), var(--pl-lav), var(--pl-mint))";
         fillEl.style.backgroundSize = "200% 100%";
         fillEl.style.backgroundPosition = `${shift}% 0%`;
       } else {
