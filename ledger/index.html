@@ -386,6 +386,15 @@
   .sync-ok { background: rgba(21, 128, 61, .10); }
   .sync-ok .sync-msg-k { color: var(--green); }
   .sync-sep { height: 1px; background: var(--fill-2); margin: 2px 0 0; flex: none; }
+  .autosync-status { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--quiet); line-height: 1.35; min-width: 0; }
+  .autosync-status .dot, .tool-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .autosync-status.on { color: var(--green); }
+  .autosync-status.on .dot { background: var(--green); }
+  .autosync-status .txt, .tool-status .txt { min-width: 0; overflow-wrap: anywhere; }
+  .key-input { font-size: 13px; letter-spacing: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .tool-status { display: flex; align-items: center; gap: 8px; background: var(--fill); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--quiet); line-height: 1.35; min-width: 0; }
+  .tool-status.on { color: var(--green); }
+  .tool-status.on .dot { background: var(--green); }
   .restore-title { margin: 0; font-size: 14px; font-weight: 800; }
   .restore-desc { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
   .stmt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; column-gap: 8px; align-items: center; min-height: 40px; font-size: 13.5px; }
@@ -735,7 +744,8 @@
     addOpen: false, addCat: 'etc', addPay: 'bank', addDir: 'out',
     topSort: 'freq', sheetId: null, confirmDel: false,
     resetAsk: false, restoreText: '', restoreError: '', pendingRestore: null,
-    syncText: '', syncErr: '', syncMsg: null, syncOutput: '', syncCopyMsg: ''
+    syncText: '', syncErr: '', syncMsg: null, syncOutput: '', syncCopyMsg: '',
+    autoSyncText: '', autoSyncErr: '', autoSyncMsg: null
   };
 
   // APK 첫 실행 때 window.LedgerAndroid.getInitialSeed()(assets/seed.json)로
@@ -1517,9 +1527,12 @@
     if (el) ui.restoreText = el.value;
     var se = document.getElementById('syncInput');
     if (se) ui.syncText = se.value;
+    var ak = document.getElementById('autoSyncKey');
+    if (ak) ui.autoSyncText = ak.value;
   }
 
   function renderTools() {
+    var ast = autoSyncStatusText();
     var code = JSON.stringify(makeBackup());
     var allSpend = TX.reduce(function (s, t) { return s + spendOf(t, false); }, 0);
     var allIncome = TX.reduce(function (s, t) { return s + incomeOf(t); }, 0);
@@ -1531,6 +1544,7 @@
         '<button type="button" class="btn btn-key" data-action="open-sync">동기화 코드 붙여넣기</button>' +
         '<button type="button" class="btn btn-fill" data-action="copy-sync">현재 상태 복사</button>' +
       '</div>' +
+      '<div class="tool-status' + (ast.on ? ' on' : '') + '" id="autoSyncToolStatus" role="status"><span class="dot"></span><span class="txt">자동 동기화 · ' + esc(ast.text) + '</span></div>' +
     '</section>';
 
     html += '<section class="card">' +
@@ -1609,13 +1623,28 @@
     if (ui.sheetId === '__sync__') {
       overlay.hidden = false;
       document.body.style.overflow = 'hidden';
+      var ast = autoSyncStatusText();
       sheet.innerHTML =
         '<div class="sheet-head">' +
           '<div><h2 class="sheet-merchant" id="sheetTitle">동기화 코드</h2></div>' +
           '<button type="button" class="iconbtn" data-action="close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>' +
         '</div>' +
-        '<p class="sheet-hint">채팅에서 받은 <b>SLSYNC1:</b> 동기화 코드(또는 JSON)를 붙여넣고 <b>적용하기</b>를 누르세요. 새 지출·수입과 통장 잔액이 바로 반영돼요. 같은 코드를 여러 번 적용해도 결과는 같아요.</p>' +
         '<div class="sheet-sec">' +
+          '<h3 class="sub-title" style="margin:0">자동 동기화 키 <span class="sec-sub">AES-256-GCM</span></h3>' +
+          '<p class="desc" style="margin:0">받은 자동 동기화 키를 한 번만 붙여넣으면, 가계부를 열 때마다 암호화된 최신 상태를 자동으로 받아 반영해요. 키는 이 기기에만 저장돼요.</p>' +
+          '<div class="autosync-status' + (ast.on ? ' on' : '') + '" id="autoSyncStatus" role="status"><span class="dot"></span><span class="txt">' + esc(ast.text) + '</span></div>' +
+          '<input class="input key-input" id="autoSyncKey" type="password" value="' + esc(ui.autoSyncText) + '" placeholder="자동 동기화 키 (한 번만 입력)" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="자동 동기화 키">' +
+          (ui.autoSyncErr ? '<p class="err" id="autoSyncErr">' + esc(ui.autoSyncErr) + '</p>' : '') +
+          (ui.autoSyncMsg ? '<div class="sync-msg sync-ok" id="autoSyncMsg" role="status"><span class="sync-msg-k">' + esc(ui.autoSyncMsg) + '</span></div>' : '') +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn btn-key" data-action="save-autosync">저장 · 지금 동기화</button>' +
+            '<button type="button" class="btn btn-fill" data-action="clear-autosync">연결 해제</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sync-sep"></div>' +
+        '<div class="sheet-sec">' +
+          '<h3 class="sub-title" style="margin:0">동기화 코드 <span class="sec-sub">SLSYNC1</span></h3>' +
+          '<p class="desc" style="margin:0">채팅에서 받은 <b>SLSYNC1:</b> 동기화 코드(또는 JSON)를 붙여넣고 <b>적용하기</b>를 누르세요. 새 지출·수입과 통장 잔액이 바로 반영돼요. 같은 코드를 여러 번 적용해도 결과는 같아요.</p>' +
           '<textarea class="code sync-code" id="syncInput" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="SLSYNC1:... 또는 {&quot;v&quot;:1,&quot;set&quot;:{...}}" aria-label="동기화 코드">' + esc(ui.syncText) + '</textarea>' +
           (ui.syncErr ? '<p class="err" id="syncErr">' + esc(ui.syncErr) + '</p>' : '') +
           (ui.syncMsg ? '<div class="sync-msg sync-ok" id="syncMsg" role="status"><span class="sync-msg-k">' + esc(ui.syncMsg.title) + '</span>' + (ui.syncMsg.sub ? '<span class="sync-msg-s">' + esc(ui.syncMsg.sub) + '</span>' : '') + '</div>' : '') +
@@ -2042,6 +2071,7 @@
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i];
         if (typeof k !== 'string' || k.length > 200 || !SYNC_KEY_RE.test(k)) return { error: '허용되지 않는 항목이 들어 있어요: ' + String(k).slice(0, 40) };
+        if (k.indexOf(PREFIX + 'auto_sync_') === 0) return { error: '자동 동기화 키는 동기화 코드에 넣을 수 없어요.' };
         var v = obj.set[k];
         if (typeof v === 'number' || typeof v === 'boolean') v = String(v);
         if (typeof v !== 'string') return { error: '항목 값이 올바르지 않아요: ' + k };
@@ -2066,6 +2096,7 @@
       for (var j = 0; j < obj.remove.length; j++) {
         var rk = obj.remove[j];
         if (typeof rk !== 'string' || rk.length > 200 || !SYNC_KEY_RE.test(rk)) return { error: '허용되지 않는 항목이 들어 있어요.' };
+        if (rk.indexOf(PREFIX + 'auto_sync_') === 0) return { error: '자동 동기화 키는 동기화 코드에 넣을 수 없어요.' };
         outRemove.push(rk);
       }
     }
@@ -2083,14 +2114,8 @@
     var changed = 0, removed = 0;
     try {
       // remove 먼저 지우고 set을 쓴다(같은 키가 양쪽에 있으면 set이 이긴다). 같은 코드를 다시 적용해도 결과가 같다.
-      parsed.remove.forEach(function (k) {
-        if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); removed++; changed++; }
-      });
-      Object.keys(parsed.set).forEach(function (k) {
-        var prev = localStorage.getItem(k);
-        if (prev !== parsed.set[k]) changed++;
-        localStorage.setItem(k, parsed.set[k]);
-      });
+      var res = commitPatch(parsed.set, parsed.remove);
+      changed = res.changed; removed = res.removed;
     } catch (e) {
       ui.syncErr = '기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.'; ui.syncMsg = null;
       renderSheet();
@@ -2114,7 +2139,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf(PREFIX) !== 0 || !SYNC_KEY_RE.test(k) || SYNC_EXPORT_SKIP[k]) continue;
+        if (!k || k.indexOf(PREFIX) !== 0 || !SYNC_KEY_RE.test(k) || SYNC_EXPORT_SKIP[k] || k.indexOf(PREFIX + 'auto_sync_') === 0) continue;
         var v = localStorage.getItem(k);
         if (v !== null) set[k] = v;
       }
@@ -2164,7 +2189,167 @@
   function openSyncSheet() {
     ui.sheetId = '__sync__';
     ui.syncText = ''; ui.syncErr = ''; ui.syncMsg = null; ui.syncOutput = ''; ui.syncCopyMsg = '';
+    ui.autoSyncText = ''; ui.autoSyncErr = ''; ui.autoSyncMsg = null;
     renderSheet();
+  }
+
+  /* ---------- 자동 동기화 (AES-256-GCM, GitHub Pages의 sync.enc.json을 열 때·복귀 시 받아 복호화) ---------- */
+  var AUTO_KEY = PREFIX + 'auto_sync_key';
+  var AUTO_REV = PREFIX + 'auto_sync_rev';
+  var AUTO_SYNC_URL = './sync.enc.json';
+  var autoSyncBusy = false;
+  var autoSyncAgain = null;
+
+  function isAutoSyncKeyName(k) { return typeof k === 'string' && k.indexOf(PREFIX + 'auto_sync_') === 0; }
+  function isSeedMetaKey(k) { return k === PREFIX + 'seed_txns' || k === PREFIX + 'meta'; }
+
+  function b64urlToBytes(s) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    var bin = atob(t);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function autoSyncStatusText() {
+    var k = null, r = null;
+    try { k = localStorage.getItem(AUTO_KEY); r = localStorage.getItem(AUTO_REV); } catch (e) {}
+    if (!k) return { on: false, text: '미연결' };
+    var rr = Number(r || 0);
+    return { on: true, text: '연결됨' + (rr > 0 ? ' · 최신 버전 #' + rr + ' 적용' : ' · 동기화 대기') };
+  }
+
+  function commitPatch(setObj, removeArr) {
+    var changed = 0, removed = 0;
+    removeArr.forEach(function (k) {
+      if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); removed++; changed++; }
+    });
+    Object.keys(setObj).forEach(function (k) {
+      var prev = localStorage.getItem(k);
+      if (prev !== setObj[k]) changed++;
+      localStorage.setItem(k, setObj[k]);
+    });
+    return { changed: changed, removed: removed };
+  }
+
+  // 자동 동기화로 복호화한 내용은 sl:v1:* 델타만 허용한다. auto_sync_* 키와 기본 시드 원본(seed_txns/meta)은 거부한다.
+  function validateAutoPayload(obj) {
+    var parsed = parseSyncCode(JSON.stringify(obj));
+    if (parsed.error) return parsed;
+    var keys = Object.keys(parsed.set).concat(parsed.remove);
+    for (var i = 0; i < keys.length; i++) {
+      if (isAutoSyncKeyName(keys[i]) || isSeedMetaKey(keys[i])) return { error: '허용되지 않는 항목이 들어 있어요.' };
+    }
+    return parsed;
+  }
+
+  function runAutoSync(opts) {
+    opts = opts || {};
+    var manual = !!opts.manual;
+    var candidate = (typeof opts.key === 'string' && opts.key) ? opts.key : null;
+    if (autoSyncBusy) { autoSyncAgain = opts; return null; }
+    if (!window.crypto || !crypto.subtle || typeof fetch !== 'function' || typeof Promise === 'undefined') {
+      if (manual) { ui.autoSyncErr = '이 기기에서는 자동 동기화를 지원하지 않아요.'; ui.autoSyncMsg = null; if (ui.sheetId === '__sync__') renderSheet(); }
+      return null;
+    }
+    var keyStr = candidate;
+    if (!keyStr) { try { keyStr = localStorage.getItem(AUTO_KEY); } catch (e) {} }
+    if (!keyStr) return null;
+    var keyBytes = null;
+    try { keyBytes = b64urlToBytes(keyStr); } catch (e) { keyBytes = null; }
+    if (!keyBytes || keyBytes.length !== 32) {
+      if (manual) { ui.autoSyncErr = '자동 동기화 키가 올바르지 않아요. 키 전체를 다시 붙여넣어 주세요.'; ui.autoSyncMsg = null; if (ui.sheetId === '__sync__') renderSheet(); }
+      return null;
+    }
+    autoSyncBusy = true;
+    var stage = 'net';
+    return fetch(AUTO_SYNC_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error('net');
+        stage = 'parse';
+        return res.json();
+      })
+      .then(function (env) {
+        if (!env || typeof env !== 'object' || env.v !== 1 || env.alg !== 'A256GCM' || typeof env.iv !== 'string' || typeof env.ct !== 'string') throw new Error('format');
+        var rev = Number(env.rev);
+        if (!isFinite(rev) || rev < 1 || Math.floor(rev) !== rev) throw new Error('format');
+        var curRev = 0;
+        try { curRev = Number(localStorage.getItem(AUTO_REV) || 0) || 0; } catch (e) {}
+        if (!opts.force && rev <= curRev) return { skipped: true, rev: rev };
+        stage = 'decrypt';
+        var iv = null, ct = null;
+        try { iv = b64urlToBytes(env.iv); ct = b64urlToBytes(env.ct); } catch (e) { throw new Error('format'); }
+        if (iv.length !== 12 || !ct.length) throw new Error('format');
+        return crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt'])
+          .then(function (ck) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, ck, ct); })
+          .then(function (buf) {
+            stage = 'payload';
+            var text = new TextDecoder('utf-8').decode(new Uint8Array(buf));
+            var payload = JSON.parse(text);
+            var parsed = validateAutoPayload(payload);
+            if (parsed.error) throw new Error('payload');
+            commitPatch(parsed.set, parsed.remove);
+            try {
+              if (candidate) localStorage.setItem(AUTO_KEY, candidate);
+              localStorage.setItem(AUTO_REV, String(rev));
+            } catch (e) { throw new Error('storage'); }
+            var ak = document.getElementById('autoSyncKey'); if (ak) ak.value = '';
+            ui.autoSyncText = '';
+            loadStore(); buildTx(); normalizeMonth(); saveUi(); renderAll();
+            var bt = balTotals();
+            if (manual) { ui.autoSyncErr = ''; ui.autoSyncMsg = '자동 동기화 완료 · 잔액 ' + won(bt.total); if (ui.sheetId === '__sync__') renderSheet(); }
+            toast('자동 동기화 완료 · 잔액 ' + won(bt.total));
+            return { applied: true, rev: rev };
+          });
+      })
+      .catch(function (err) {
+        if (!manual) return null;   // 자동(열 때·복귀 시)은 조용히 넘어간다
+        var msg;
+        if (stage === 'net') msg = '동기화 서버에 연결할 수 없어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+        else if (stage === 'decrypt') msg = '자동 동기화 키가 맞지 않아요. 키를 다시 확인해 주세요.';
+        else if (stage === 'payload') msg = '동기화 데이터를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+        else msg = '동기화 파일을 읽을 수 없어요. 잠시 후 다시 시도해 주세요.';
+        ui.autoSyncErr = msg; ui.autoSyncMsg = null;
+        if (ui.sheetId === '__sync__') renderSheet();
+        return null;
+      })
+      .then(function (r) {
+        autoSyncBusy = false;
+        if (autoSyncAgain) { var q = autoSyncAgain; autoSyncAgain = null; runAutoSync(q); }
+        return r;
+      });
+  }
+
+  function submitAutoSyncKey() {
+    var el = document.getElementById('autoSyncKey');
+    var raw = el ? el.value : ui.autoSyncText;
+    var val = String(raw == null ? '' : raw).replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, '');
+    ui.autoSyncErr = ''; ui.autoSyncMsg = null;
+    if (!val) {
+      var stored = null; try { stored = localStorage.getItem(AUTO_KEY); } catch (e) {}
+      if (stored) { runAutoSync({ manual: true, force: true }); return; }
+      ui.autoSyncErr = '자동 동기화 키를 붙여넣어 주세요.';
+      if (ui.sheetId === '__sync__') renderSheet();
+      return;
+    }
+    var bytes = null;
+    try { bytes = b64urlToBytes(val); } catch (e) { bytes = null; }
+    if (!bytes || bytes.length !== 32) {
+      ui.autoSyncText = val;
+      ui.autoSyncErr = '자동 동기화 키가 올바르지 않아요. 키 전체를 다시 확인해 주세요.';
+      if (ui.sheetId === '__sync__') renderSheet();
+      return;
+    }
+    runAutoSync({ manual: true, force: true, key: val });
+  }
+
+  function clearAutoSyncKey() {
+    try { localStorage.removeItem(AUTO_KEY); localStorage.removeItem(AUTO_REV); } catch (e) {}
+    var ak = document.getElementById('autoSyncKey'); if (ak) ak.value = '';
+    ui.autoSyncText = ''; ui.autoSyncErr = ''; ui.autoSyncMsg = '자동 동기화 연결을 해제했어요.';
+    renderAll();
+    toast('자동 동기화 연결을 해제했어요');
   }
 
   /* ---------- events ---------- */
@@ -2221,6 +2406,8 @@
         applySyncCode(syncEl ? syncEl.value : ui.syncText);
         break;
       case 'copy-sync': copySyncState(); break;
+      case 'save-autosync': submitAutoSyncKey(); break;
+      case 'clear-autosync': clearAutoSyncKey(); break;
       case 'open-bal': ui.sheetId = '__bal__'; renderSheet(); break;
       case 'reset-bal': resetBalance(); break;
       case 'pick-month': ui.month = el.getAttribute('data-ym'); saveUi(); renderAll(); break;
@@ -2242,6 +2429,10 @@
       ui.syncText = e.target.value;
       if (ui.syncErr) { ui.syncErr = ''; var sErr = document.getElementById('syncErr'); if (sErr && sErr.parentNode) sErr.parentNode.removeChild(sErr); }
     }
+    else if (e.target.id === 'autoSyncKey') {
+      ui.autoSyncText = e.target.value;
+      if (ui.autoSyncErr) { ui.autoSyncErr = ''; var aErr = document.getElementById('autoSyncErr'); if (aErr && aErr.parentNode) aErr.parentNode.removeChild(aErr); }
+    }
     else if (e.target.id === 'fAmount' || e.target.id === 'balBank' || e.target.id === 'balToss') {
       var digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 9);
       e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
@@ -2255,6 +2446,13 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && ui.sheetId) closeSheet();
+  });
+
+  // 앱이 다시 앞으로 나오면(visibilitychange) 저장된 자동 동기화 키가 있을 때만 최신 sync.enc.json을 확인한다.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    if (!window.crypto || !crypto.subtle) return;
+    try { if (localStorage.getItem(AUTO_KEY)) runAutoSync({ force: false }); } catch (e) {}
   });
 
   /* ---------- init ---------- */
@@ -2291,6 +2489,10 @@
     var tr = $('#topRange'); if (tr) tr.textContent = seedRange();
     var fd = $('#fDate'); if (fd) fd.value = todayISO();
     renderAll();
+    // 처음 열 때: 자동 동기화 키가 저장돼 있으면 최신 암호화 상태를 조용히 확인한다.
+    if (window.crypto && crypto.subtle) {
+      try { if (localStorage.getItem(AUTO_KEY)) runAutoSync({ force: false }); } catch (e) {}
+    }
   }
 
   init();
