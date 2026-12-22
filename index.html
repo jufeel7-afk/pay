@@ -715,109 +715,6 @@
     }
     .leave-btn:active { transform: scale(0.98); }
 
-    /* Calendar */
-    .cal-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px 12px;
-      margin-bottom: 14px;
-    }
-    .cal-nav {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .cal-btn {
-      border: 1px solid var(--line);
-      background: var(--surface-2);
-      color: var(--ink);
-      border-radius: 12px;
-      width: 40px;
-      height: 40px;
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-    }
-    .cal-btn:active { transform: scale(0.95); }
-    .cal-month {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.01em;
-      min-width: 84px;
-      text-align: center;
-    }
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 5px;
-    }
-    .cal-dow {
-      text-align: center;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink-muted);
-      padding-bottom: 2px;
-    }
-    .cal-dow.sun { color: var(--warn); }
-    .cal-dow.sat { color: var(--night); }
-    .cal-cell {
-      min-height: 78px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 7px 1px 6px;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 2px;
-      cursor: pointer;
-      min-width: 0;
-      overflow: hidden;
-      transition: transform 0.08s ease;
-    }
-    .cal-cell:active { transform: scale(0.97); }
-    .cal-cell.empty {
-      border-color: transparent;
-      background: transparent;
-      cursor: default;
-    }
-    .cal-cell.empty:active { transform: none; }
-    .cal-cell.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .cal-cell.has-pay {
-      border-color: var(--accent);
-    }
-    .cal-day {
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.15;
-      color: var(--ink-muted);
-    }
-    .cal-cell.today .cal-day {
-      color: var(--accent);
-      text-decoration: underline;
-    }
-    .cal-day.holiday-day {
-      color: var(--warn);
-    }
-    .cal-hol-name {
-      font-size: 9.5px;
-      font-weight: 700;
-      color: var(--warn);
-      line-height: 1.1;
-      white-space: nowrap;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
     .week-gauge {
       background: var(--surface-2);
       border-radius: 12px;
@@ -843,50 +740,420 @@
       border-radius: 999px;
       transition: width 0.2s ease;
     }
-    .cal-base {
-      font-size: 10px;
-      letter-spacing: -0.02em;
-      color: var(--ink-muted);
-      white-space: nowrap;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    /* ── Calendar · Pastel Planner ─────────────────────────── */
+    :root {
+      --pl-bg: #FFFBF6;
+      --pl-bg-2: #FBF3E8;
+      --pl-line: #F0E4D5;
+      --pl-line-strong: #E6D5C2;
+      --pl-ink: #2B2520;
+      --pl-muted: #7A695B;
+      --pl-coral: #F6B6AC;
+      --pl-coral-ink: #7A352B;
+      --pl-coral-soft: #FDECE8;
+      --pl-sky: #A9D4F5;
+      --pl-sky-ink: #1F4F74;
+      --pl-sky-soft: #EAF5FD;
+      --pl-lav: #CDBEE8;
+      --pl-lav-ink: #493670;
+      --pl-lav-soft: #F2EDFA;
+      --pl-sage: #B6DFC1;
+      --pl-sage-ink: #205535;
+      --pl-sage-soft: #EAF7EE;
+      --pl-yellow: #F8DF9C;
+      --pl-yellow-ink: #6A4A06;
+      --pl-yellow-soft: #FEF5DC;
+      --pl-mint: #BFE6D6;
+      --pl-mint-ink: #15543F;
+      --pl-mint-soft: #E9F7F1;
+      --pl-amber: #F5C77E;
+      --pl-amber-ink: #6E4208;
+      --pl-amber-soft: #FEF3DC;
+      --pl-sun: #BF493C;
+      --pl-sat: #3B72AB;
+      --pl-star: #E6A93A;
+      --pl-selected: #DE8F7E;
+      --pl-sel-bg: #FFF6EC;
+      --pl-sel-ink: #8A3B31;
+      --pl-warn: #A34231;
+      --pl-warn-soft: #FBE7E1;
+      --pl-accent: #B04C3B;
+      --pl-accent-soft: #FDECE8;
+      --pl-shadow: 0 10px 26px rgba(163, 121, 80, 0.10);
+      --pl-amt-base-ink: #7A352B;
+      --pl-amt-ot-ink: #1F4F74;
+      --pl-amt-night-ink: #493670;
+      --pl-amt-holiday-ink: #205535;
+      --pl-amt-leave-ink: #6A4A06;
+      --pl-amt-warn-ink: #A34231;
+      --pl-holname-ink: #205535;
     }
-    .cal-pay {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--accent);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --pl-bg: #1F1B18;
+        --pl-bg-2: #28231F;
+        --pl-line: #362F29;
+        --pl-line-strong: #463C33;
+        --pl-ink: #F3ECE3;
+        --pl-muted: #B6A89A;
+        --pl-coral: #E79B8F;
+        --pl-coral-ink: #3B1812;
+        --pl-coral-soft: #38231E;
+        --pl-sky: #8FC1E6;
+        --pl-sky-ink: #0F2A40;
+        --pl-sky-soft: #1D2C3A;
+        --pl-lav: #B9A6D8;
+        --pl-lav-ink: #241A3A;
+        --pl-lav-soft: #2C243B;
+        --pl-sage: #9DCFAB;
+        --pl-sage-ink: #10301D;
+        --pl-sage-soft: #1E3226;
+        --pl-yellow: #DDB96F;
+        --pl-yellow-ink: #2E2208;
+        --pl-yellow-soft: #3A2F19;
+        --pl-mint: #8ECBB7;
+        --pl-mint-ink: #0D2E24;
+        --pl-mint-soft: #1B332C;
+        --pl-amber: #E2B36E;
+        --pl-amber-ink: #2D1F07;
+        --pl-amber-soft: #3B2E18;
+        --pl-sun: #F08D7E;
+        --pl-sat: #8FBDE8;
+        --pl-star: #F0BE5B;
+        --pl-selected: #E9A090;
+        --pl-sel-bg: #2B231E;
+        --pl-sel-ink: #F6C3B8;
+        --pl-warn: #FF9B85;
+        --pl-warn-soft: #3C2420;
+        --pl-accent: #EE9A8A;
+        --pl-accent-soft: #38231E;
+        --pl-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        --pl-amt-base-ink: #F4C4BA;
+        --pl-amt-ot-ink: #B9DDF8;
+        --pl-amt-night-ink: #D8CAF1;
+        --pl-amt-holiday-ink: #B9E4C6;
+        --pl-amt-leave-ink: #F2D392;
+        --pl-amt-warn-ink: #FFA893;
+        --pl-holname-ink: #B9E4C6;
+      }
     }
-    .cal-sum {
-      font-size: 10px;
+    :root[data-theme="dark"] {
+      --pl-bg: #1F1B18;
+      --pl-bg-2: #28231F;
+      --pl-line: #362F29;
+      --pl-line-strong: #463C33;
+      --pl-ink: #F3ECE3;
+      --pl-muted: #B6A89A;
+      --pl-coral: #E79B8F;
+      --pl-coral-ink: #3B1812;
+      --pl-coral-soft: #38231E;
+      --pl-sky: #8FC1E6;
+      --pl-sky-ink: #0F2A40;
+      --pl-sky-soft: #1D2C3A;
+      --pl-lav: #B9A6D8;
+      --pl-lav-ink: #241A3A;
+      --pl-lav-soft: #2C243B;
+      --pl-sage: #9DCFAB;
+      --pl-sage-ink: #10301D;
+      --pl-sage-soft: #1E3226;
+      --pl-yellow: #DDB96F;
+      --pl-yellow-ink: #2E2208;
+      --pl-yellow-soft: #3A2F19;
+      --pl-mint: #8ECBB7;
+      --pl-mint-ink: #0D2E24;
+      --pl-mint-soft: #1B332C;
+      --pl-amber: #E2B36E;
+      --pl-amber-ink: #2D1F07;
+      --pl-amber-soft: #3B2E18;
+      --pl-sun: #F08D7E;
+      --pl-sat: #8FBDE8;
+      --pl-star: #F0BE5B;
+      --pl-selected: #E9A090;
+      --pl-sel-bg: #2B231E;
+      --pl-sel-ink: #F6C3B8;
+      --pl-warn: #FF9B85;
+      --pl-warn-soft: #3C2420;
+      --pl-accent: #EE9A8A;
+      --pl-accent-soft: #38231E;
+      --pl-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      --pl-amt-base-ink: #F4C4BA;
+      --pl-amt-ot-ink: #B9DDF8;
+      --pl-amt-night-ink: #D8CAF1;
+      --pl-amt-holiday-ink: #B9E4C6;
+      --pl-amt-leave-ink: #F2D392;
+      --pl-amt-warn-ink: #FFA893;
+      --pl-holname-ink: #B9E4C6;
+    }
+    .cal-card {
+      background: var(--pl-bg);
+      border: 1px solid var(--pl-line);
+      border-radius: 22px;
+      padding: 14px 10px 14px;
+      box-shadow: var(--pl-shadow);
+      --ink: var(--pl-ink);
+      --ink-muted: var(--pl-muted);
+      --line: var(--pl-line);
+      --accent: var(--pl-accent);
+      --accent-soft: var(--pl-accent-soft);
+      --warn: var(--pl-warn);
+      color: var(--pl-ink);
+    }
+    .cal-head {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 6px;
+      padding: 0 2px;
+    }
+    .cal-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cal-card .cal-title {
+      margin: 0;
+      font-size: 15.5px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: var(--ink);
+      color: var(--pl-ink);
+      display: block;
+    }
+    .cal-sub {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--pl-muted);
       white-space: nowrap;
-      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .cal-note {
-      margin-top: 10px;
-      font-size: 11.5px;
-      color: var(--ink-muted);
-      text-align: right;
+    .cal-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cal-btn {
+      border: 1px solid var(--pl-line-strong);
+      background: var(--pl-bg-2);
+      color: var(--pl-ink);
+      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-family: inherit;
+    }
+    .cal-btn:active { transform: scale(0.95); background: var(--pl-line); }
+    .cal-month {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      min-width: 102px;
+      text-align: center;
+      color: var(--pl-ink);
+    }
+    .cal-today-btn {
+      border: 1px solid var(--pl-line-strong);
+      background: var(--pl-bg);
+      color: var(--pl-ink);
+      border-radius: 12px;
+      height: 34px;
+      padding: 0 13px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cal-today-btn:active { transform: scale(0.95); background: var(--pl-bg-2); }
+    .cal-dow-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      padding: 2px 0 6px;
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--pl-muted);
+    }
+    .cal-dow.sun { color: var(--pl-sun); }
+    .cal-dow.sat { color: var(--pl-sat); }
+    .cal-grid {
+      border: 1px solid var(--pl-line-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--pl-bg);
+    }
+    .cal-week {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-bottom: 1px solid var(--pl-line);
+    }
+    .cal-week:last-child { border-bottom: 0; }
+    .cal-cell {
+      grid-row: 1;
+      position: relative;
+      z-index: 1;
+      min-height: 74px;
+      padding: 4px 1px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      border-right: 1px solid var(--pl-line);
+      background: transparent;
+      cursor: pointer;
+      min-width: 0;
+      overflow: hidden;
+      transition: background 0.1s ease;
+    }
+    .cal-cell:nth-child(7) { border-right: 0; }
+    .cal-cell:active { background: var(--pl-bg-2); }
+    .cal-cell.empty {
+      cursor: default;
+      pointer-events: none;
+      background: transparent;
+    }
+    .cal-cell.selected::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 10px;
+      border: 1.5px solid var(--pl-selected);
+      background: var(--pl-sel-bg);
+      pointer-events: none;
+    }
+    .cal-cell.selected .cal-day { color: var(--pl-sel-ink); }
+    .cal-day {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--pl-ink);
+    }
+    .cal-day.holiday-day { color: var(--pl-sun); }
+    .cal-day.sat-day { color: var(--pl-sat); }
+    .cal-cell.today .cal-day { font-weight: 800; }
+    .cal-today-star {
+      font-size: 7px;
+      line-height: 1;
+      color: var(--pl-star);
+      transform: translateY(-3px);
+    }
+    .cal-week-overlay {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: 19px 16px 15px 14px;
+      align-content: start;
+      padding-top: 4px;
+    }
+    .cal-rib {
+      grid-row: 2;
+      height: 15px;
+      margin: 0 2px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      font-size: 7.8px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .cal-rib.lane2 { grid-row: 3; height: 14px; margin-top: 1px; }
+    .cal-rib.s1 { justify-content: center; padding: 0 2px; font-size: 7.5px; }
+    .cal-rib.base { background: var(--pl-coral); color: var(--pl-coral-ink); }
+    .cal-rib.overtime { background: var(--pl-sky); color: var(--pl-sky-ink); }
+    .cal-rib.night { background: var(--pl-lav); color: var(--pl-lav-ink); }
+    .cal-rib.holiday { background: var(--pl-sage); color: var(--pl-sage-ink); }
+    .cal-rib.leave { background: var(--pl-yellow); color: var(--pl-yellow-ink); }
+    .cal-rib.half, .cal-rib.paid_leave { background: var(--pl-mint); color: var(--pl-mint-ink); }
+    .cal-rib.payday { background: var(--pl-amber); color: var(--pl-amber-ink); }
+    .cal-rib.deduct { background: var(--pl-warn-soft); color: var(--pl-warn); }
+    .cal-rib.holname {
+      background: var(--pl-sage-soft);
+      color: var(--pl-holname-ink);
+      border: 1px dashed var(--pl-sage);
+    }
+    .cal-amt {
+      grid-row: 4;
+      height: 13px;
+      margin: 1px 2px 0;
+      padding: 0 1px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .cal-amt.base { background: var(--pl-coral-soft); color: var(--pl-amt-base-ink); }
+    .cal-amt.overtime { background: var(--pl-sky-soft); color: var(--pl-amt-ot-ink); }
+    .cal-amt.night { background: var(--pl-lav-soft); color: var(--pl-amt-night-ink); }
+    .cal-amt.holiday { background: var(--pl-sage-soft); color: var(--pl-amt-holiday-ink); }
+    .cal-amt.leave { background: var(--pl-yellow-soft); color: var(--pl-amt-leave-ink); }
+    .cal-amt.neg { background: var(--pl-warn-soft); color: var(--pl-amt-warn-ink); }
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 10px;
+      margin: 9px 3px 0;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--pl-muted);
+    }
+    .cal-legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .cal-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+    .cal-dot.base { background: var(--pl-coral); }
+    .cal-dot.ot { background: var(--pl-sky); }
+    .cal-dot.night { background: var(--pl-lav); }
+    .cal-dot.holiday { background: var(--pl-sage); }
     .cal-rate-note {
-      margin-top: 12px;
+      margin-top: 10px;
+      padding: 10px 10px 9px;
+      border-radius: 14px;
+      background: var(--pl-bg-2);
+      border: 1px solid var(--pl-line);
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 12px;
-      font-size: 11.5px;
-      color: var(--ink-muted);
-      line-height: 1.55;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--pl-muted);
+      line-height: 1.5;
     }
     .cal-rate-col {
       display: flex;
@@ -894,68 +1161,54 @@
       gap: 3px;
       min-width: 0;
     }
-    .cal-rate-col.left {
-      flex: 1 1 auto;
-      align-items: flex-start;
-      text-align: left;
-    }
-    .cal-rate-col.right {
-      flex: 0 0 auto;
-      align-items: flex-end;
-      text-align: right;
-    }
+    .cal-rate-col.left { flex: 1 1 auto; align-items: flex-start; text-align: left; }
+    .cal-rate-col.right { flex: 0 0 auto; align-items: flex-end; text-align: right; max-width: 50%; }
     .cal-rate-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-start;
-      gap: 2px 10px;
+      gap: 2px 8px;
     }
-    .cal-rate-col.right .cal-rate-row {
-      flex-wrap: nowrap;
-      justify-content: flex-end;
-    }
-    .cal-rate-item {
-      white-space: nowrap;
-    }
-    .cal-rate-item strong {
-      color: var(--ink);
-      font-weight: 800;
-    }
-    .cal-rate-item.accent strong {
-      color: var(--accent);
-    }
-    .cal-rate-hrs {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      margin-right: 2px;
-    }
+    .cal-rate-col.right .cal-rate-row { flex-wrap: nowrap; justify-content: flex-end; white-space: nowrap; }
+    .cal-rate-item { white-space: nowrap; }
+    .cal-rate-item strong { color: var(--pl-ink); font-weight: 800; }
+    .cal-rate-item.accent strong { color: var(--pl-accent); }
+    .cal-rate-hrs { font-size: 10px; font-weight: 600; color: var(--pl-muted); margin-right: 2px; }
     .cal-rate-row.cal-rate-total {
-      border-top: 1px solid var(--line);
+      border-top: 1px solid var(--pl-line-strong);
       margin-top: 2px;
       padding-top: 2px;
       font-weight: 700;
     }
-    .cal-rate-row.cal-rate-total .cal-rate-item strong {
-      color: var(--accent);
-      font-weight: 700;
-    }
-    @media (max-width: 719px) {
-      .cal-card { padding: 12px 10px 14px; }
+    .cal-rate-row.cal-rate-total .cal-rate-item strong { color: var(--pl-accent); font-weight: 700; }
+    @media (max-width: 380px) {
+      .cal-card { padding: 12px 8px 12px; }
+      .cal-rib { font-size: 7.4px; }
+      .cal-rib.s1 { font-size: 7.1px; }
+      .cal-amt { font-size: 7.5px; }
+      .cal-month { min-width: 94px; font-size: 15px; }
+      .cal-rate-note { font-size: 10px; padding: 9px 8px 8px; gap: 6px; }
     }
     @media (min-width: 720px) {
-      .cal-head { margin-bottom: 16px; }
       .cal-card { padding: 18px 18px 16px; }
+      .cal-head { margin-bottom: 8px; }
+      .cal-card .cal-title { font-size: 18px; }
+      .cal-sub { font-size: 12px; }
       .cal-btn { width: 44px; height: 44px; font-size: 24px; }
-      .cal-month { font-size: 21px; min-width: 100px; }
-      .cal-grid { gap: 8px; }
-      .cal-dow { font-size: 13.5px; padding-bottom: 4px; }
-      .cal-cell { min-height: 98px; padding: 10px 4px 8px; gap: 3px; border-radius: 14px; }
-      .cal-day { font-size: 16px; }
-      .cal-hol-name { font-size: 11px; }
-      .cal-base { font-size: 11.5px; }
-      .cal-pay, .cal-sum { font-size: 12px; }
-      .cal-rate-note { font-size: 12.5px; margin-top: 14px; }
+      .cal-today-btn { height: 40px; padding: 0 16px; font-size: 13.5px; }
+      .cal-month { font-size: 20px; min-width: 124px; }
+      .cal-dow { font-size: 13px; }
+      .cal-cell { min-height: 102px; padding: 6px 2px 6px; }
+      .cal-day { font-size: 15px; }
+      .cal-today-star { font-size: 9px; }
+      .cal-week-overlay { grid-template-rows: 24px 20px 18px 18px; padding-top: 6px; }
+      .cal-rib { height: 18px; padding: 0 7px; font-size: 10px; margin: 0 4px; }
+      .cal-rib.lane2 { height: 17px; }
+      .cal-rib.s1 { font-size: 9.5px; padding: 0 4px; }
+      .cal-amt { height: 16px; font-size: 10px; margin: 1px 3px 0; }
+      .cal-legend { font-size: 12px; gap: 6px 14px; margin-top: 12px; }
+      .cal-dot { width: 8px; height: 8px; }
+      .cal-rate-note { font-size: 12px; margin-top: 14px; padding: 12px 12px 10px; gap: 12px; }
       .cal-rate-hrs { font-size: 11px; }
     }
 
@@ -1452,17 +1705,35 @@
     <!-- Calendar View -->
     <section class="card cal-card">
       <div class="cal-head">
-        <h2 class="card-title" style="margin:0;">
-          일일 근무 달력
-          <small>회색 일당 · 초록 추가 · 검정 합계</small>
-        </h2>
-        <div class="cal-nav">
-          <button type="button" class="cal-btn" id="calPrev">‹</button>
-          <span class="cal-month mono" id="calMonthLabel">2026.12</span>
-          <button type="button" class="cal-btn" id="calNext">›</button>
+        <div class="cal-head-top">
+          <h2 class="card-title cal-title">일일 근무 달력</h2>
+          <span class="cal-sub">날짜를 누르면 기록해요</span>
+        </div>
+        <div class="cal-nav-row">
+          <div class="cal-nav">
+            <button type="button" class="cal-btn" id="calPrev" aria-label="이전 달">‹</button>
+            <span class="cal-month mono" id="calMonthLabel">2026년 12월</span>
+            <button type="button" class="cal-btn" id="calNext" aria-label="다음 달">›</button>
+          </div>
+          <button type="button" class="cal-today-btn" id="calTodayBtn">오늘</button>
         </div>
       </div>
+      <div class="cal-dow-row" aria-hidden="true">
+        <div class="cal-dow sun">일</div>
+        <div class="cal-dow">월</div>
+        <div class="cal-dow">화</div>
+        <div class="cal-dow">수</div>
+        <div class="cal-dow">목</div>
+        <div class="cal-dow">금</div>
+        <div class="cal-dow sat">토</div>
+      </div>
       <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend" aria-label="근무 색상 범례">
+        <span class="cal-legend-item"><i class="cal-dot base"></i>기본</span>
+        <span class="cal-legend-item"><i class="cal-dot ot"></i>연장</span>
+        <span class="cal-legend-item"><i class="cal-dot night"></i>야간</span>
+        <span class="cal-legend-item"><i class="cal-dot holiday"></i>휴일·연차</span>
+      </div>
       <div class="cal-rate-note mono" id="calRateNote"></div>
     </section>
     </div>
@@ -2563,20 +2834,15 @@
       const selectedDate = document.getElementById("workDate").value;
       const now = new Date();
       const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      document.getElementById("calMonthLabel").textContent = `${calYear}.${String(calMonth).padStart(2, "0")}`;
+      document.getElementById("calMonthLabel").textContent = `${calYear}년 ${calMonth}월`;
 
       const byDate = {};
       logs.forEach(item => {
-        if (!byDate[item.date]) byDate[item.date] = { pay: 0, hours: 0, tags: [] };
+        if (!byDate[item.date]) byDate[item.date] = { pay: 0, hours: 0, items: [] };
         byDate[item.date].pay += calcEntryPay(item.type, item.hours, item.withNight, item.date);
         byDate[item.date].hours += Number(item.hours) || 0;
-        if (item.type === "leave" || item.type === "half" || item.type === "absent" || item.type === "late" || item.type === "paid_leave") {
-          byDate[item.date].tags.push(typeLabel(item.type));
-        }
+        byDate[item.date].items.push(item);
       });
-
-      const dows = ["일", "월", "화", "수", "목", "금", "토"];
-      let html = dows.map((d, i) => `<div class="cal-dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join("");
 
       const firstDow = new Date(calYear, calMonth - 1, 1).getDay();
       const lastDay = new Date(calYear, calMonth, 0).getDate();
@@ -2674,9 +2940,17 @@
           `<div class="cal-rate-col right">${addRowsHtml}${totalRowHtml}</div>`;
       }
 
-      for (let i = 0; i < firstDow; i++) {
-        html += `<div class="cal-cell empty"></div>`;
-      }
+      const esc = (s) => String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const baseHRaw = Number((document.getElementById("cBaseHrs") || {}).value);
+      const baseH = Math.max(0, Number.isFinite(baseHRaw) && baseHRaw > 0 ? baseHRaw : 10);
+      const baseHStr = String(Math.round(baseH * 10) / 10);
+
+      const dayMeta = {};
       for (let day = 1; day <= lastDay; day++) {
         const ds = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const dow = new Date(calYear, calMonth - 1, day).getDay();
@@ -2684,28 +2958,143 @@
         const isWeekday = dow !== 0 && dow !== 6;
         const base = isWeekday ? dailyBase : 0;
         const info = byDate[ds];
-        const extra = info ? info.pay : 0;
-        const leaveTag = info && info.tags.length ? info.tags[0] : "";
+        const extra = info ? Math.round(info.pay) : 0;
+        const items = info ? info.items : [];
         const total = base + extra;
-        const cls = [
-          "cal-cell",
-          ds === todayStr ? "today" : "",
-          ds === selectedDate ? "selected" : "",
-          info ? "has-pay" : ""
-        ].filter(Boolean).join(" ");
-        const dayCls = (dow === 0 || holName) ? "cal-day mono holiday-day" : "cal-day mono";
-        html += `
-          <div class="${cls}" data-date="${ds}">
-            <span class="${dayCls}">${day}</span>
-            ${holName ? `<span class="cal-hol-name">${holName}</span>` : ""}
-            ${leaveTag ? `<span class="cal-hol-name" style="color:var(--accent);">${leaveTag}</span>` : ""}
-            ${base > 0 ? `<span class="cal-base mono">${fmtMan(base)}</span>` : ""}
-            ${extra !== 0 ? `<span class="cal-pay mono" style="color:${extra < 0 ? 'var(--warn)' : 'var(--accent)'}">${fmtShortWon(extra)}</span>` : ""}
-            ${total > 0 ? `<span class="cal-sum mono">${fmtMan(total)}</span>` : ""}
-          </div>
-        `;
+
+        const agg = { overtime: 0, night: 0, holiday: 0, leave: 0, half: 0, paid_leave: 0, early: 0, late: 0, absent: 0 };
+        items.forEach(it => {
+          const h = Math.max(0, Number(it.hours) || 0);
+          if (it.type === "overtime") agg.overtime += h;
+          else if (it.type === "night_overtime" || it.type === "night" || it.type === "night_only") agg.night += h;
+          else if (it.type === "holiday") agg.holiday += h;
+          else if (it.type === "leave") agg.leave += h;
+          else if (it.type === "half") agg.half += h;
+          else if (it.type === "paid_leave") agg.paid_leave += h;
+          else if (it.type === "early" || it.type === "late" || it.type === "absent") agg[it.type] += h;
+        });
+        const fmtH = (h) => Math.round(h * 10) / 10;
+        const logLanes = [];
+        if (agg.holiday > 0) logLanes.push({ key: "holiday", cls: "holiday", word: "휴일", label: `휴일 ${fmtH(agg.holiday)}h` });
+        if (agg.night > 0) logLanes.push({ key: "night", cls: "night", word: "야간", label: `야간 ${fmtH(agg.night)}h` });
+        if (agg.overtime > 0) logLanes.push({ key: "overtime", cls: "overtime", word: "연장", label: `연장 ${fmtH(agg.overtime)}h` });
+        if (agg.leave > 0) logLanes.push({ key: "leave", cls: "leave", word: "연차", label: "연차" });
+        else if (agg.half > 0) logLanes.push({ key: "half", cls: "half", word: "반차", label: "반차" });
+        else if (agg.paid_leave > 0) logLanes.push({ key: "paid_leave", cls: "paid_leave", word: "유급휴가", label: "유급" });
+        if (agg.absent > 0) logLanes.push({ key: "absent", cls: "deduct", word: "결근", label: "결근" });
+        if (agg.early > 0) logLanes.push({ key: "early", cls: "deduct", word: "조퇴", label: "조퇴" });
+        if (agg.late > 0) logLanes.push({ key: "late", cls: "deduct", word: "지각", label: "지각" });
+
+        let lane1 = null;
+        let lane2 = null;
+        const isPayday = day === 10;
+        if (isPayday) {
+          lane1 = { key: "payday", cls: "payday", label: "월급날 🪙", title: "월급날 (매월 10일)" };
+          if (logLanes.length) lane2 = logLanes[0];
+        } else if (logLanes.length) {
+          lane1 = logLanes[0];
+          if (logLanes.length > 1) lane2 = logLanes[1];
+        } else if (holName) {
+          lane1 = { key: "holname-" + holName, cls: "holname", label: holName, title: `공휴일 ${holName}` };
+        } else if (isWeekday) {
+          lane1 = { key: "base", cls: "base", word: "기본", label: "기본" };
+        }
+
+        let amt = null;
+        if (extra !== 0) {
+          let amtCls = "base";
+          if (extra < 0) amtCls = "neg";
+          else if (agg.holiday > 0) amtCls = "holiday";
+          else if (agg.night > 0) amtCls = "night";
+          else if (agg.overtime > 0) amtCls = "overtime";
+          else if (agg.leave > 0 || agg.half > 0 || agg.paid_leave > 0) amtCls = "leave";
+          amt = { text: fmtShortWon(extra), cls: amtCls };
+        } else if (base > 0) {
+          amt = { text: "+" + fmtMan(base), cls: "base" };
+        }
+
+        const descParts = [];
+        if (holName) descParts.push(`공휴일 ${holName}`);
+        if (base > 0) descParts.push(`기본 ${base.toLocaleString("ko-KR")}원`);
+        if (extra !== 0) descParts.push(`추가 ${extra > 0 ? "+" : ""}${extra.toLocaleString("ko-KR")}원`);
+        if (total > 0) descParts.push(`합계 ${total.toLocaleString("ko-KR")}원`);
+        items.forEach(it => descParts.push(`${typeLabel(it.type)} ${it.hours}시간`));
+
+        dayMeta[day] = {
+          day, ds, dow, holName, isWeekday, base, extra, total, lane1, lane2, amt,
+          today: ds === todayStr,
+          selected: ds === selectedDate,
+          hasPay: !!info,
+          aria: `${calMonth}월 ${day}일${descParts.length ? ", " + descParts.join(", ") : ""}`
+        };
       }
-      document.getElementById("calGrid").innerHTML = html;
+
+      function buildSegs(days, prop) {
+        const segs = [];
+        let cur = null;
+        days.forEach((d, col) => {
+          const item = d ? d[prop] : null;
+          if (item) {
+            if (cur && cur.key === item.key && cur.end === col - 1) {
+              cur.end = col;
+              cur.items.push(item);
+            } else {
+              cur = { key: item.key, cls: item.cls, start: col, end: col, items: [item] };
+              segs.push(cur);
+            }
+          } else {
+            cur = null;
+          }
+        });
+        return segs;
+      }
+
+      function segHtml(seg, lane) {
+        const span = seg.end - seg.start + 1;
+        const first = seg.items[0];
+        let label = first.label || "";
+        if (seg.cls === "base") {
+          label = span === 1 ? `기본 ${baseHStr}h` : `기본 근무 (${baseHStr}h)`;
+        } else if (span > 1) {
+          label = first.word || first.label || "";
+        }
+        const titles = seg.items.map(it => it.title || it.label || "").filter(Boolean);
+        const cls = `cal-rib ${seg.cls}${lane === 2 ? " lane2" : ""}${span === 1 ? " s1" : ""}`;
+        return `<div class="${cls}" style="grid-column:${seg.start + 1} / span ${span}" title="${esc(titles.join(", "))}">${esc(label)}</div>`;
+      }
+
+      const weekCount = Math.ceil((firstDow + lastDay) / 7);
+      let gridHtml = "";
+      for (let w = 0; w < weekCount; w++) {
+        const days = [];
+        for (let c = 0; c < 7; c++) {
+          const dayNum = w * 7 + c - firstDow + 1;
+          days.push(dayNum >= 1 && dayNum <= lastDay ? dayMeta[dayNum] : null);
+        }
+        let weekHtml = "";
+        for (let c = 0; c < 7; c++) {
+          const d = days[c];
+          if (!d) {
+            weekHtml += `<div class="cal-cell empty" style="grid-column:${c + 1}"></div>`;
+            continue;
+          }
+          const cellCls = ["cal-cell", d.today ? "today" : "", d.selected ? "selected" : "", d.hasPay ? "has-pay" : ""].filter(Boolean).join(" ");
+          const dayCls = ["cal-day", "mono", (d.dow === 0 || d.holName) ? "holiday-day" : (d.dow === 6 ? "sat-day" : "")].filter(Boolean).join(" ");
+          weekHtml += `<div class="${cellCls}" data-date="${d.ds}" style="grid-column:${c + 1}" role="button" tabindex="0" aria-label="${esc(d.aria)}"><span class="${dayCls}">${d.day}${d.today ? '<span class="cal-today-star" aria-hidden="true">★</span>' : ""}</span></div>`;
+        }
+        let overlayHtml = "";
+        buildSegs(days, "lane1").forEach(seg => { overlayHtml += segHtml(seg, 1); });
+        buildSegs(days, "lane2").forEach(seg => { overlayHtml += segHtml(seg, 2); });
+        for (let c = 0; c < 7; c++) {
+          const d = days[c];
+          if (d && d.amt) {
+            overlayHtml += `<div class="cal-amt ${d.amt.cls}" style="grid-column:${c + 1}" title="${esc(d.aria)}">${esc(d.amt.text)}</div>`;
+          }
+        }
+        weekHtml += `<div class="cal-week-overlay" aria-hidden="true">${overlayHtml}</div>`;
+        gridHtml += `<div class="cal-week">${weekHtml}</div>`;
+      }
+      document.getElementById("calGrid").innerHTML = gridHtml;
     }
 
     document.getElementById("calPrev").addEventListener("click", () => {
@@ -2719,6 +3108,28 @@
       if (calMonth > 12) { calMonth = 1; calYear += 1; }
       renderCalendar();
       refreshSalaryUI();
+    });
+    const calTodayBtn = document.getElementById("calTodayBtn");
+    if (calTodayBtn) {
+      calTodayBtn.addEventListener("click", () => {
+        const n = new Date();
+        calYear = n.getFullYear();
+        calMonth = n.getMonth() + 1;
+        const td = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+        const wd = document.getElementById("workDate");
+        if (wd) wd.value = td;
+        renderCalendar();
+        refreshSalaryUI();
+      });
+    }
+    document.getElementById("calGrid").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const cell = e.target.closest(".cal-cell[data-date]");
+      if (!cell) return;
+      e.preventDefault();
+      document.getElementById("workDate").value = cell.dataset.date;
+      renderCalendar();
+      switchTab("log");
     });
     document.getElementById("calGrid").addEventListener("click", (e) => {
       const cell = e.target.closest(".cal-cell[data-date]");
