@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>신한·토스 가계부</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --fill-2: #E9EBEF;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --red: #DC2626;
+    --green: #15803D;
+    --c-conv: #3B82F6;
+    --c-food: #F97316;
+    --c-shop: #A855F7;
+    --c-trans: #0EA5E9;
+    --c-home: #EAB308;
+    --c-game: #EC4899;
+    --c-med: #14B8A6;
+    --c-etc: #9CA3AF;
+    --c-loan: #E11D48;
+    --c-remit: #7C3AED;
+    --c-transfer: #64748B;
+    --c-income: #22C55E;
+    --salary-fg: #166534;
+    --salary-bg: rgba(21, 128, 61, .12);
+    --bar-mute: #D3D7DE;
+    --badge-bk-bg: rgba(13, 148, 136, .12);
+    --badge-bk-fg: #0F766E;
+    --badge-ts-bg: rgba(3, 105, 161, .10);
+    --badge-ts-fg: #075985;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --fill-2: rgb(255 255 255 / .14);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --red: #F87171;
+      --green: #4ADE80;
+      --c-conv: #60A5FA;
+      --c-food: #FB923C;
+      --c-shop: #C084FC;
+      --c-trans: #38BDF8;
+      --c-home: #FACC15;
+      --c-game: #F472B6;
+      --c-med: #2DD4BF;
+      --c-etc: #A1A1AA;
+      --c-loan: #FB7185;
+      --c-remit: #A78BFA;
+      --c-transfer: #94A3B8;
+      --c-income: #4ADE80;
+      --salary-fg: #86EFAC;
+      --salary-bg: rgba(74, 222, 128, .16);
+      --bar-mute: #3A404B;
+      --badge-bk-bg: rgba(45, 212, 191, .16);
+      --badge-bk-fg: #5EEAD4;
+      --badge-ts-bg: rgba(56, 189, 248, .16);
+      --badge-ts-fg: #BAE6FD;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  html { background: var(--ground); }
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; }
+  .glyph { width: 20px; height: 20px; flex: none; display: inline-block; vertical-align: -.2em; }
+  :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+  .app {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 12px 16px calc(104px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100dvh;
+  }
+  @media (min-width: 760px) { .app { max-width: 720px; } }
+
+  .topbar { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 2px 0; }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+  .topbar-sub { font-size: 12px; color: var(--quiet); white-space: nowrap; }
+
+  .srcbar { display: flex; gap: 4px; background: var(--card); border-radius: 999px; padding: 4px; min-width: 0; }
+  .srcbar .chip { flex: 1 1 0; min-width: 0; min-height: 42px; justify-content: center; background: transparent; border-radius: 999px; padding: 0 6px; font-size: 13.5px; }
+  .srcbar .chip.active { background: var(--key); color: var(--on-key); }
+
+  .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .panel > * { min-width: 0; }
+  .card { background: var(--card); border-radius: 20px; padding: 18px; min-width: 0; }
+
+  .sec-title { margin: 0 0 12px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .sec-sub { font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--quiet); padding: 0 2px; }
+
+  .monthbar { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .mbtn { appearance: none; border: 0; background: var(--card); color: var(--text); width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 120ms ease-out, opacity 120ms ease-out; padding: 0; flex: none; }
+  .mbtn:active { transform: scale(.93); }
+  .mbtn:disabled { opacity: .25; cursor: default; }
+  .mbtn .glyph { width: 22px; height: 22px; }
+  .mlabel { min-width: 132px; text-align: center; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+
+  .hero {
+    border-radius: 20px; padding: 20px;
+    background: #14181F;
+    color: #FFFFFF; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0;
+  }
+  .hero .h-label { font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .72); }
+  .hero .h-amt { font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+  .hero .h-amt .unit { font-size: .55em; font-weight: 700; margin-left: 3px; color: rgb(255 255 255 / .72); }
+  .hero .h-diff { font-size: 13.5px; font-weight: 700; margin-top: 12px; }
+  .hero .h-sub { font-size: 12px; color: rgb(255 255 255 / .72); margin-top: 2px; }
+  .hero .h-netk { font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .72); margin-top: 8px; }
+  .hero .h-amt.pos { color: #86EFAC; }
+  .hero .h-amt.neg { color: #FCA5A5; }
+  .hero .h-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .hero .h-box { background: rgb(255 255 255 / .10); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .hero .h-k { font-size: 11.5px; font-weight: 600; color: rgb(255 255 255 / .72); }
+  .hero .h-v { font-size: 18px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hero .h-v.in { color: #86EFAC; }
+  .hero .h-v.out { color: #FFFFFF; }
+  .hero .h-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -12px 0 -8px; }
+  .hero .h-head .h-label { flex: 1; min-width: 0; }
+  .hero .h-toggle { appearance: none; border: 0; background: rgb(255 255 255 / .10); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 5px 0 12px; border-radius: 999px; cursor: pointer; flex: none; white-space: nowrap; transition: transform 120ms ease-out; }
+  .hero .h-toggle:active { transform: scale(.96); }
+  .hero .h-switch { width: 34px; height: 20px; border-radius: 999px; background: rgb(255 255 255 / .22); position: relative; display: inline-block; flex: none; transition: background-color 150ms ease-out; }
+  .hero .h-knob { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; display: block; transition: transform 150ms ease-out; }
+  .hero .h-toggle[aria-checked="true"] .h-switch { background: #86EFAC; }
+  .hero .h-toggle[aria-checked="true"] .h-knob { transform: translateX(14px); background: #10141B; }
+  .hero .h-flow.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero .h-flow.four .h-v { font-size: clamp(14px, 4.2vw, 17px); }
+  .hero .h-v.pos { color: #86EFAC; }
+  .hero .h-v.neg { color: #FCA5A5; }
+  .hero .h-note { font-size: 12px; color: rgb(255 255 255 / .72); margin-top: 6px; }
+
+  .balcard { background: var(--card); border-radius: 20px; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .bal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .bal-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--quiet); }
+  .bal-fit { appearance: none; border: 0; background: var(--fill); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700; min-height: 44px; padding: 0 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex: none; transition: transform 120ms ease-out; }
+  .bal-fit:active { transform: scale(.96); }
+  .bal-total { font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+  .bal-total.neg { color: var(--red); }
+  .bal-total .unit { font-size: .55em; font-weight: 700; margin-left: 3px; color: var(--quiet); }
+  .bal-accounts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bal-acc { background: var(--fill); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; min-width: 0; border: 1.5px solid transparent; }
+  .bal-acc.on { border-color: var(--key); }
+  .bal-acc-k { font-size: 11.5px; font-weight: 600; color: var(--quiet); display: flex; align-items: center; gap: 5px; }
+  .bal-acc-k .dot { width: 7px; height: 7px; }
+  .bal-acc-v { font-size: clamp(13px, 4.2vw, 16px); font-weight: 800; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bal-acc-d { font-size: 11px; font-weight: 600; color: var(--quiet); }
+
+  .flowcard { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; }
+  .flow-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .flow-k { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .flow-k b { font-weight: 800; }
+  .flow-zero { color: var(--quiet); font-weight: 500; }
+  .flow-sub { font-size: 11.5px; color: var(--quiet); line-height: 1.4; }
+  .switchbtn { appearance: none; border: 0; background: transparent; color: var(--text); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; cursor: pointer; flex: none; }
+  .sw-label { font-size: 12.5px; font-weight: 600; color: var(--quiet); white-space: nowrap; }
+  .switch { width: 46px; height: 28px; border-radius: 999px; background: var(--fill-2); position: relative; display: inline-block; flex: none; transition: background-color 150ms ease-out; }
+  .switch .knob { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); display: block; transition: transform 150ms ease-out; }
+  .switch.on { background: var(--key); }
+  .switch.on .knob { transform: translateX(18px); background: var(--on-key); }
+
+  .stack { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--fill); margin-bottom: 10px; }
+  .stack span { display: block; height: 100%; min-width: 2px; }
+  .cat-row { appearance: none; border: 0; background: transparent; color: var(--text); width: 100%; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 44px; align-items: center; column-gap: 10px; min-height: 44px; padding: 2px 0; text-align: left; cursor: pointer; border-radius: 12px; transition: transform 120ms ease-out; }
+  .cat-row:active { transform: scale(.985); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .cat-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-n { font-size: 12px; font-weight: 500; color: var(--quiet); margin-left: 4px; }
+  .cat-amt { font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+  .cat-pct { font-size: 12px; color: var(--quiet); text-align: right; white-space: nowrap; }
+  .empty { padding: 8px 2px 4px; display: flex; flex-direction: column; gap: 4px; }
+  .empty-title { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .empty-sub { margin: 0; font-size: 12.5px; color: var(--quiet); }
+
+  .listbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+  .listbar .monthbar { flex: 1; justify-content: flex-start; }
+  .listbar .mlabel { min-width: 0; flex: 1; text-align: center; }
+  .ghost-btn { appearance: none; border: 0; background: var(--card); color: var(--text); min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; flex: none; transition: transform 120ms ease-out; }
+  .ghost-btn:active { transform: scale(.97); }
+  .list-all-label { flex: 1; font-size: 16px; font-weight: 800; padding-left: 4px; }
+
+  .searchbox { display: flex; align-items: center; gap: 6px; background: var(--card); border-radius: 14px; padding: 0 8px 0 12px; min-height: 48px; }
+  .searchbox:focus-within { box-shadow: 0 0 0 2px var(--key); }
+  .searchbox .search-ico { color: var(--quiet); }
+  .searchbox input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 15px; font-weight: 500; padding: 12px 2px; outline: none; -webkit-appearance: none; appearance: none; }
+  .searchbox input::placeholder { color: var(--faint); }
+  .searchbox input::-webkit-search-cancel-button { display: none; }
+  .iconbtn { appearance: none; border: 0; background: transparent; color: var(--quiet); width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex: none; transition: transform 120ms ease-out; }
+  .iconbtn:active { transform: scale(.92); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips.chips-scroll { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 2px 0; min-width: 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .chips.chips-scroll::-webkit-scrollbar { display: none; }
+  .chips.chips-scroll .chip { flex: none; }
+  .chip { appearance: none; border: 0; background: var(--card); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; transition: transform 120ms ease-out; }
+  .chip:active { transform: scale(.96); }
+  .chip.active { background: var(--key); color: var(--on-key); }
+  .chip .dot { width: 8px; height: 8px; }
+  .card .chip { background: var(--fill); }
+  .card .chip.active { background: var(--key); }
+  .sheet .chip { background: var(--fill); }
+  .sheet .chip.active { background: var(--key); }
+
+  .list-summary { font-size: 12.5px; font-weight: 600; color: var(--quiet); padding: 2px 4px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+  .list-summary span:first-child { color: var(--text); }
+  .add-toggle { appearance: none; border: 0; background: var(--card); color: var(--text); width: 100%; min-height: 48px; border-radius: 14px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform 120ms ease-out; }
+  .add-toggle:active { transform: scale(.985); }
+
+  .addform { display: flex; flex-direction: column; gap: 14px; }
+  .form-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .form-head .sec-title { margin: 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field label, .label-like { font-size: 12.5px; font-weight: 600; color: var(--quiet); margin: 0; }
+  .label-like .quiet { font-weight: 500; font-size: 12px; }
+  .field-row { display: flex; gap: 10px; min-width: 0; }
+  .field-row .field { flex: 1; min-width: 0; }
+  .input { appearance: none; -webkit-appearance: none; border: 0; background: var(--fill); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; border-radius: 12px; min-height: 46px; width: 100%; padding: 10px 12px; outline: none; color-scheme: light dark; }
+  .input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .input::placeholder { color: var(--faint); font-weight: 500; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap .input { padding-right: 32px; }
+  .input-unit { position: absolute; right: 12px; color: var(--quiet); font-size: 14px; font-weight: 600; pointer-events: none; }
+  .err { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--red); }
+  .form-actions { display: flex; gap: 8px; }
+  .form-actions .btn { flex: 1; }
+  .btn { appearance: none; border: 0; border-radius: 12px; min-height: 48px; font-family: inherit; font-size: 14.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; cursor: pointer; text-decoration: none; transition: transform 120ms ease-out; white-space: nowrap; }
+  .btn:active { transform: scale(.97); }
+  .btn-key { background: var(--key); color: var(--on-key); }
+  .btn-fill { background: var(--card); color: var(--text); }
+  .card .btn-fill, .sheet .btn-fill { background: var(--fill); }
+  .btn-danger { background: var(--fill); color: var(--red); }
+  .btn-block { width: 100%; }
+
+  .day { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .day + .day { margin-top: 8px; }
+  .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 4px 2px; }
+  .day-date { font-size: 13px; font-weight: 800; }
+  .day-sum { font-size: 12px; color: var(--quiet); white-space: nowrap; }
+  .day-card { background: var(--card); border-radius: 20px; padding: 4px 14px; min-width: 0; }
+  .tx-row { appearance: none; border: 0; background: transparent; color: var(--text); width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; padding: 8px 0; text-align: left; cursor: pointer; border-radius: 12px; transition: transform 120ms ease-out; }
+  .tx-row:active { transform: scale(.985); }
+  .tx-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .tx-line1 { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .tx-merchant { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tx-sub { font-size: 12px; color: var(--quiet); display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .tx-subtx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .tx-sub .dot { width: 8px; height: 8px; }
+  .tx-amt { font-size: 15px; font-weight: 700; white-space: nowrap; text-align: right; flex: none; }
+  .tx-amt.tx-in { color: var(--green); }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 700; line-height: 1.1; padding: 3px 5px; border-radius: 5px; flex: none; letter-spacing: -.01em; white-space: nowrap; }
+  .badge-bk { background: var(--badge-bk-bg); color: var(--badge-bk-fg); }
+  .badge-ts { background: var(--badge-ts-bg); color: var(--badge-ts-fg); }
+  .badge-mn { background: var(--fill-2); color: var(--quiet); }
+  .memo-tag { font-size: 11px; font-weight: 700; color: var(--text); background: var(--fill); padding: 3px 6px; border-radius: 6px; flex: none; white-space: nowrap; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 3px 5px; border-radius: 5px; flex: none; white-space: nowrap; }
+  .tag-refund { color: var(--green); background: var(--fill); }
+  .tag-transfer { color: var(--quiet); background: var(--fill); }
+  .tag-salary { color: var(--salary-fg); background: var(--salary-bg); }
+
+  .segbar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--fill); border-radius: 999px; padding: 4px; }
+  .segbar button { appearance: none; border: 0; background: transparent; color: var(--quiet); font-family: inherit; font-size: 13.5px; font-weight: 700; min-height: 44px; border-radius: 999px; cursor: pointer; padding: 0 8px; white-space: nowrap; transition: transform 120ms ease-out; }
+  .segbar button:active { transform: scale(.97); }
+  .segbar button.active { background: var(--key); color: var(--on-key); }
+
+  .legend { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .legend .dot { width: 9px; height: 9px; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; }
+  .bar-col { appearance: none; border: 0; background: transparent; color: inherit; flex: 1 1 0; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; min-height: 44px; transition: transform 120ms ease-out; }
+  .bar-col:active { transform: scale(.97); }
+  .bar-net { font-size: 11px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .bar-net.pos { color: var(--green); }
+  .bar-net.neg { color: var(--red); }
+  .bar-col.on .bar-net { font-weight: 800; }
+  .bar-track { width: 100%; height: 124px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+  .bar-fill { width: 13px; max-width: 38%; border-radius: 5px 5px 2px 2px; background: var(--fill); min-height: 4px; display: block; }
+  .bar-fill.in { background: var(--c-income); }
+  .bar-fill.out { background: var(--bar-mute); }
+  .bar-col.on .bar-fill.out { background: var(--key); }
+  .bar-fill.zero { min-height: 0; height: 0 !important; }
+  .bar-lab { font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .bar-col.on .bar-lab { color: var(--text); font-weight: 800; }
+
+  .mtable { display: flex; flex-direction: column; }
+  .mrow { appearance: none; border: 0; background: transparent; color: var(--text); font-family: inherit; width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.12fr); column-gap: 6px; align-items: center; min-height: 44px; padding: 4px 0; font-size: 12.5px; text-align: right; border-radius: 10px; cursor: pointer; transition: transform 120ms ease-out; }
+  .mrow:active { transform: scale(.985); }
+  .mrow > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mrow .m-m { text-align: left; font-weight: 700; font-size: 13px; }
+  .mrow.mhead { min-height: 28px; font-size: 11.5px; font-weight: 600; color: var(--quiet); cursor: default; }
+  .mrow.mhead:active { transform: none; }
+  .mrow.on .m-m { font-weight: 800; }
+  .mrow.on .m-net { text-decoration: underline; text-underline-offset: 3px; }
+  .mrow .m-in { color: var(--green); }
+  .mrow .m-net { font-weight: 700; }
+  .mrow .m-net.pos { color: var(--green); }
+  .mrow .m-net.neg { color: var(--red); }
+  .carry-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; background: var(--fill); border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 600; color: var(--quiet); margin-top: 2px; }
+  .carry-eq span { white-space: nowrap; }
+  .carry-eq b { font-weight: 800; color: var(--text); }
+  .carry-eq b.pos { color: var(--green); }
+  .carry-eq b.neg { color: var(--red); }
+  .carry-eq-op { color: var(--faint); font-weight: 700; }
+  .mlist { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .mblock { appearance: none; border: 0; background: transparent; color: var(--text); font-family: inherit; width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 14px; text-align: left; cursor: pointer; min-width: 0; transition: transform 120ms ease-out, background-color 150ms ease-out; }
+  .mblock:active { transform: scale(.985); }
+  .mblock.on { background: var(--fill); }
+  .mb-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .mb-m { font-size: 14px; font-weight: 800; flex: none; }
+  .mb-outk { font-size: 11.5px; font-weight: 600; color: var(--quiet); flex: 1; min-width: 0; }
+  .mb-out { font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; flex: none; }
+  .mb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; min-width: 0; }
+  .mb-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .mb-cell i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--quiet); }
+  .mb-cell b { font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+  .mb-out.pos, .mb-cell b.pos, .mb-cell b.in { color: var(--green); }
+  .mb-out.neg, .mb-cell b.neg { color: var(--red); }
+  .chart-sel { margin: 12px 0 0; font-size: 13px; color: var(--quiet); }
+  .chart-sel b { color: var(--text); font-weight: 700; }
+  .seg { display: flex; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+  .top-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; min-height: 52px; padding: 4px 0; }
+  .rank { font-size: 14px; font-weight: 800; color: var(--quiet); }
+  .top-row:nth-child(1) .rank { color: var(--text); }
+  .top-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .top-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
+  .top-count { font-size: 13.5px; font-weight: 700; }
+  .top-sum { font-size: 12px; color: var(--quiet); }
+
+  .tools-wrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .stat-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat { background: var(--fill); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .stat-k { font-size: 12px; color: var(--quiet); font-weight: 600; }
+  .stat-v { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+  .stat.sm { padding: 10px 10px; }
+  .stat.sm .stat-k { font-size: 11.5px; }
+  .stat.sm .stat-v { font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stat-v.in, .stat-v.pos { color: var(--green); }
+  .stat-v.neg { color: var(--red); }
+  .desc { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-row .btn { flex: 1 1 auto; }
+  .code { width: 100%; appearance: none; border: 0; background: var(--fill); color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.5; border-radius: 12px; padding: 12px; resize: vertical; outline: none; word-break: break-all; margin-top: 10px; }
+  .code:focus { box-shadow: 0 0 0 2px var(--key); }
+  .sub-title { margin: 16px 0 6px; font-size: 13.5px; font-weight: 800; }
+  .restore-box { background: var(--fill); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .restore-title { margin: 0; font-size: 14px; font-weight: 800; }
+  .restore-desc { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+  .stmt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; column-gap: 8px; align-items: center; min-height: 40px; font-size: 13.5px; }
+  .stmt-month { font-weight: 600; }
+  .stmt-amt { font-weight: 700; text-align: right; }
+  .stmt-n { font-size: 12px; color: var(--quiet); text-align: right; }
+  .bullets { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: center; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--card); background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 -1px 0 var(--fill); }
+  .tab { appearance: none; border: 0; background: transparent; color: var(--quiet); flex: 1 1 0; max-width: 120px; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 4px; border-radius: 14px; cursor: pointer; transition: transform 120ms ease-out; }
+  .tab:active { transform: scale(.96); }
+  .nav-pill { width: 52px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: inherit; }
+  .tab .glyph { width: 22px; height: 22px; }
+  .tab-label { font-size: 11px; font-weight: 600; line-height: 1.1; color: var(--quiet); }
+  .tab.on .nav-pill { background: var(--key); color: var(--on-key); }
+  .tab.on .tab-label { color: var(--text); font-weight: 800; }
+
+  .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .45); display: flex; align-items: flex-end; justify-content: center; animation: fadeIn 150ms ease-out; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet { width: 100%; max-width: 600px; max-height: 88dvh; overflow-y: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 28px rgb(0 0 0 / .14); display: flex; flex-direction: column; gap: 12px; animation: sheetIn 180ms ease-out; }
+  @keyframes sheetIn { from { transform: translateY(28px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .sheet-merchant { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+  .sheet-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .sheet-dt { margin: 0; font-size: 12.5px; color: var(--quiet); }
+  .sheet-amt { font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .sheet-amt .unit { font-size: .55em; color: var(--quiet); font-weight: 700; margin-left: 2px; }
+  .sheet-amt.tx-in { color: var(--green); }
+  .sheet-meta { margin: 0; font-size: 12.5px; color: var(--quiet); line-height: 1.5; }
+  .sheet-sec { display: flex; flex-direction: column; gap: 8px; }
+  .sheet-hint { margin: 0; font-size: 12.5px; color: var(--quiet); line-height: 1.5; background: var(--fill); border-radius: 12px; padding: 12px 14px; }
+  .text-btn { appearance: none; border: 0; background: transparent; color: var(--quiet); font-size: 12.5px; font-weight: 600; text-decoration: underline; min-height: 44px; padding: 0 2px; cursor: pointer; text-align: left; align-self: flex-start; }
+  .sheet-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .confirm-row { display: flex; align-items: center; gap: 8px; }
+  .confirm-text { flex: 1; font-size: 13.5px; font-weight: 700; }
+  .confirm-row .btn { min-height: 44px; padding: 0 14px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 700; padding: 10px 16px; border-radius: 999px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); max-width: calc(100vw - 32px); text-align: center; animation: fadeIn 140ms ease-out; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="glyph-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5V15h-5v5.5H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="glyph-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.8L13 21l-2.5-1.8L8 21l-2-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-chart-bar" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <h1>신한·토스 가계부</h1>
+    <span class="topbar-sub" id="topRange"></span>
+  </header>
+
+  <div class="srcbar" id="srcBar" role="group" aria-label="출처 선택"></div>
+
+  <main id="main">
+    <!-- 요약 -->
+    <section class="panel" id="panel-home" aria-label="요약">
+      <section class="balcard" id="balCard" aria-label="현재 통장 잔액"></section>
+      <div class="monthbar">
+        <button type="button" class="mbtn" id="homePrev" data-action="prev-month" aria-label="이전 달"><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg></button>
+        <span class="mlabel" id="homeMonthLabel"></span>
+        <button type="button" class="mbtn" id="homeNext" data-action="next-month" aria-label="다음 달"><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg></button>
+      </div>
+      <section class="hero" id="hero"></section>
+      <section class="card flowcard" id="flowCard" hidden></section>
+      <p class="note" id="homeNote" hidden></p>
+      <section class="card" id="catCard"></section>
+    </section>
+
+    <!-- 내역 -->
+    <section class="panel" id="panel-list" aria-label="내역" hidden>
+      <div class="listbar" id="listBar"></div>
+      <div class="searchbox">
+        <svg class="glyph search-ico" aria-hidden="true"><use href="#glyph-search"></use></svg>
+        <input id="searchInput" type="search" autocomplete="off" placeholder="가맹점·메모 검색" aria-label="가맹점·메모 검색">
+        <button type="button" class="iconbtn" id="searchClear" data-action="clear-search" aria-label="검색어 지우기" hidden><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>
+      </div>
+      <div class="chips chips-scroll" id="catChips" role="group" aria-label="카테고리 필터"></div>
+      <div class="list-summary" id="listSummary"></div>
+      <button type="button" class="add-toggle" id="addToggle" data-action="toggle-add" aria-expanded="false">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg><span id="addToggleLabel">지출·수입 직접 추가</span>
+      </button>
+      <form class="card addform" id="addForm" hidden novalidate>
+        <div class="form-head">
+          <h2 class="sec-title" style="margin:0" id="addFormTitle">지출 추가</h2>
+          <button type="button" class="iconbtn" data-action="close-add" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>
+        </div>
+        <div class="segbar" role="group" aria-label="지출·수입 선택">
+          <button type="button" data-action="pick-dir" data-dir="out" aria-pressed="true">지출</button>
+          <button type="button" data-action="pick-dir" data-dir="in" aria-pressed="false">수입(월급 등)</button>
+        </div>
+        <div class="field">
+          <label for="fMerchant" id="fMerchantLabel">어디에 썼나요</label>
+          <input class="input" id="fMerchant" type="text" maxlength="40" placeholder="예: 편의점, 식당 이름" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fAmount">금액</label>
+            <div class="input-wrap"><input class="input" id="fAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off"><span class="input-unit">원</span></div>
+          </div>
+          <div class="field">
+            <label for="fDate">날짜</label>
+            <input class="input" id="fDate" type="date">
+          </div>
+        </div>
+        <div class="field">
+          <span class="label-like" id="payLabel">결제수단</span>
+          <div class="chips" id="payChips">
+            <button type="button" class="chip" data-action="pick-pay" data-pay="bank">신한은행</button>
+            <button type="button" class="chip" data-action="pick-pay" data-pay="toss">토스뱅크</button>
+            <button type="button" class="chip" data-action="pick-pay" data-pay="cash">현금</button>
+          </div>
+          <p class="note" id="payBalHint" hidden></p>
+        </div>
+        <div class="field" id="addCatField">
+          <span class="label-like">카테고리</span>
+          <div class="chips" id="addCatChips"></div>
+        </div>
+        <p class="err" id="addErr" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-fill" data-action="close-add">취소</button>
+          <button type="submit" class="btn btn-key">저장</button>
+        </div>
+      </form>
+      <div id="txList"></div>
+    </section>
+
+    <!-- 월별 -->
+    <section class="panel" id="panel-month" aria-label="월별 비교" hidden>
+      <section class="card" id="chartCard"></section>
+      <section class="card" id="monthTableCard"></section>
+      <section class="card" id="topCard"></section>
+    </section>
+
+    <!-- 도구 -->
+    <section class="panel" id="panel-tools" aria-label="도구" hidden>
+      <div class="tools-wrap" id="toolsBody"></div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="주요 메뉴">
+  <button type="button" class="tab on" data-action="tab" data-tab="home" aria-current="page">
+    <span class="nav-pill"><svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg></span>
+    <span class="tab-label">요약</span>
+  </button>
+  <button type="button" class="tab" data-action="tab" data-tab="list">
+    <span class="nav-pill"><svg class="glyph" aria-hidden="true"><use href="#glyph-receipt"></use></svg></span>
+    <span class="tab-label">내역</span>
+  </button>
+  <button type="button" class="tab" data-action="tab" data-tab="month">
+    <span class="nav-pill"><svg class="glyph" aria-hidden="true"><use href="#glyph-chart-bar"></use></svg></span>
+    <span class="tab-label">월별</span>
+  </button>
+  <button type="button" class="tab" data-action="tab" data-tab="tools">
+    <span class="nav-pill"><svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg></span>
+    <span class="tab-label">도구</span>
+  </button>
+</nav>
+
+<div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ===== LedgerApp Android bridge: native backup save / copy =====
+   WebView에서는 data: URL 다운로드가 동작하지 않을 수 있어서,
+   안드로이드 브리지(LedgerAndroid.saveBackup)가 있으면 네이티브로 다운로드 폴더에 저장합니다.
+   브리지가 없으면(일반 브라우저) 원래 data: URL 다운로드가 그대로 동작합니다. */
+(function () {
+  'use strict';
+  if (!window.LedgerAndroid || typeof window.LedgerAndroid.saveBackup !== 'function') return;
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var a = e.target.closest('#exportLink');
+    if (a) {
+      var ta = document.getElementById('backupCode');
+      if (!ta) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var d = new Date();
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      var name = 'shinhan-toss-ledger-backup-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.json';
+      window.LedgerAndroid.saveBackup(name, ta.value);
+      return;
+    }
+    var copyBtn = e.target.closest('[data-action="copy-code"]');
+    if (copyBtn && typeof window.LedgerAndroid.copyText === 'function') {
+      var codeTa = document.getElementById('backupCode');
+      if (!codeTa) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try { codeTa.focus(); codeTa.select(); codeTa.setSelectionRange(0, codeTa.value.length); } catch (err) {}
+      window.LedgerAndroid.copyText('가계부 백업 코드', codeTa.value);
+    }
+  }, true);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- data ---------- */
+  var PREFIX = 'sl:v1:';
+  var SEED_FLAG = 'ledger.apk.seeded.v1';
+
+  // 시드 내역과 메타(기본 잔액·명세서·안내)는 앱(APK)의 로컬 assets/seed.json에서만 넘어와
+  // 이 기기의 localStorage(sl:v1:seed_txns / sl:v1:meta)에 보관된다.
+  // 공개 페이지(GitHub Pages)에는 어떤 거래·잔액·계좌 정보도 들어 있지 않다.
+  // [일시, 가맹점, 금액(지출 -, 취소 +), 승인번호, 카테고리, 취소여부]
+  var SEED_SH = [];
+  // [일시, 적요/내용, 금액(- 출금 / + 입금), 카테고리, 적요코드, 거래점, 메모, 월급여부]
+  var SEED_BANK = [];
+  // [일시, 적요, 금액(- 출금 / + 입금), 카테고리, 거래유형코드, 거래기관, 메모]
+  var SEED_TOSS = [];
+
+  // 기본 잔액(앵커). 시드 메타가 있으면 그 값으로 채워진다(공개 셸에서는 0원).
+  var BASE_BALANCE = { bank: 0, toss: 0 };
+
+  var TOSS_TYPE = { c: '체크카드결제', o: '출금', i: '입금', g: '지로출금', m: '모임원송금', p: '프로모션입금', n: '이자입금' };
+
+  var CATS = [
+    { id: 'conv', name: '편의점' },
+    { id: 'food', name: '식비·카페' },
+    { id: 'shop', name: '쇼핑·생활' },
+    { id: 'trans', name: '교통·통신' },
+    { id: 'home', name: '주거·공과금' },
+    { id: 'game', name: '게임·콘텐츠' },
+    { id: 'med', name: '의료·건강' },
+    { id: 'loan', name: '대출·상환' },
+    { id: 'remit', name: '송금·모임' },
+    { id: 'etc', name: '기타' },
+    { id: 'transfer', name: '내 계좌 이동' }
+  ];
+  var PICK_CATS = CATS.filter(function (c) { return c.id !== 'transfer'; });
+  var CAT_MAP = {};
+  var PICK_MAP = {};
+  CATS.forEach(function (c) { CAT_MAP[c.id] = c; });
+  PICK_CATS.forEach(function (c) { PICK_MAP[c.id] = c; });
+  CAT_MAP.income = { id: 'income', name: '수입' };
+
+  // 신한카드 명세서·안내 문구. 시드 메타가 있으면 그 값으로 채워진다(공개 셸은 기본 안내만).
+  var STATEMENTS = [];
+  var NOTES = [
+    '시드 내역(수집해 둔 거래)이 있으면 요약·내역·월별 탭에 바로 나타나요. 시드 내역은 현재 통장 잔액에 이미 반영돼 있어서, 삭제한 시드만 반대로 되돌리고 새로 추가한 항목만 잔액에 반영해요.',
+    '내 계좌 이동으로 분류한 내역은 기본 지출·수입 합계에서 빠져요. 요약 탭의 ‘내 계좌 이동 제외’ 스위치를 끄면 그 이동 출금이 지출 합계에 들어가요.',
+    '요약 탭의 ‘이월 포함’을 켜면 그 달 전의 (수입 − 지출)을 차례로 누적한 ‘전달 이월’에 이번 달 (수입 − 지출)을 더한 ‘이월 포함 남은 돈’을 보여 줘요. 시작 금액은 현재 통장 잔액에서 전체 기간의 (수입 − 지출)을 뺀 값으로 역산해요. 그래서 가장 최근 달의 ‘이월 포함 남은 돈’은 현재 통장 잔액과 1원까지 같아요.',
+    '요약 맨 위 ‘현재 통장 잔액’은 기준 잔액 + 직접 추가·삭제 반영액이에요. ‘잔액 맞추기’로 실제 통장 잔액에 다시 맞출 수 있어요. ‘내 계좌 이동’으로 분류한 내역과 현금 결제는 통장 잔액에 반영되지 않아요.',
+    '내역을 눌러 카테고리를 바꾸면 저장돼요. 내역 탭의 ‘지출·수입 직접 추가’로 지출·수입을 직접 넣을 수도 있어요.',
+    '도구 탭에서 JSON 백업·복구와 ‘처음 상태로 되돌리기’를 할 수 있어요.'
+  ];
+
+  /* ---------- helpers ---------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+  function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function fmtMD(d) { var p = d.split('.'); return Number(p[1]) + '.' + Number(p[2]); }
+  function weekday(d) { var p = d.split('.').map(Number); return '일월화수목금토'.charAt(new Date(p[0], p[1] - 1, p[2]).getDay()); }
+  function dayTitle(d) { var p = d.split('.'); return Number(p[1]) + '월 ' + Number(p[2]) + '일 ' + weekday(d) + '요일'; }
+  function ymLabel(ym) { var p = ym.split('.'); return p[0] + '년 ' + Number(p[1]) + '월'; }
+  function ymMonth(ym) { return Number(ym.split('.')[1]); }
+  function addMonth(ym, delta) {
+    var p = ym.split('.').map(Number);
+    var idx = p[0] * 12 + (p[1] - 1) + delta;
+    var y = Math.floor(idx / 12), m = ((idx % 12) + 12) % 12 + 1;
+    return y + '.' + pad2(m);
+  }
+  function todayDot() { var d = new Date(); return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()); }
+  function curMonthDot() { var d = new Date(); return d.getFullYear() + '.' + pad2(d.getMonth() + 1); }
+  function todayISO() { return todayDot().replace(/\./g, '-'); }
+  function nowHM() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function shortMan(n) {
+    if (n >= 10000) { var v = Math.round(n / 1000) / 10; return (Number.isInteger(v) ? String(v) : v.toFixed(1)) + '만'; }
+    return num(n);
+  }
+  function signedNum(n) { return (n > 0 ? '+' : n < 0 ? '-' : '') + num(Math.abs(n)); }
+  function shortSigned(n) {
+    if (n === 0) return '0';
+    var a = Math.abs(n);
+    var s = a >= 1000000 ? (Math.round(a / 10000) + '만') : shortMan(a);
+    return (n > 0 ? '+' : '-') + s;
+  }
+  function isSalaryDay(dt) { var d = Number(dt.slice(8, 10)); return d >= 8 && d <= 11; }
+  function normText(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function catName(id) { return (CAT_MAP[id] || CAT_MAP.etc).name; }
+  function ttypeShort(tt) {
+    if (tt === '모임원송금') return '모임송금';
+    if (tt === '지로출금') return '지로';
+    if (tt === '프로모션입금') return '캐시백';
+    if (tt === '이자입금') return '이자';
+    if (tt === '체크카드결제') return '체크카드';
+    if (tt === '신한체') return '체크카드';
+    if (tt === 'FB이체' || tt === 'OP이체') return '계좌이체';
+    if (tt === 'FB자동') return '자동이체';
+    if (tt === 'SHC입') return '캐시백';
+    if (tt === '타행PC' || tt === '타행MB' || tt === '타행FB' || tt === '타행IB') return '타행이체';
+    if (tt === '퇴직연') return '퇴직연금';
+    return tt || '';
+  }
+  function srcName(src) {
+    if (src === 'bank') return '신한은행';
+    if (src === 'toss') return '토스뱅크';
+    return '직접 추가';
+  }
+  function badgeHtml(t) {
+    if (t.src === 'bank') return '<span class="badge badge-bk">신한은행</span>';
+    if (t.src === 'toss') return '<span class="badge badge-ts">토스뱅크</span>';
+    var macct = manualAcctOf(t);
+    if (macct === 'toss') return '<span class="badge badge-mn">토스뱅크</span>';
+    if (macct === 'bank') return '<span class="badge badge-mn">신한은행</span>';
+    return '<span class="badge badge-mn">현금</span>';
+  }
+  function manualAcctOf(o) {
+    if (o.acct === 'bank' || o.acct === 'toss' || o.acct === 'cash') return o.acct;
+    if (o.pay === 'toss') return 'toss';
+    if (o.pay === 'bank') return 'bank';
+    return 'cash';
+  }
+  function acctLabel(acct, isIn) {
+    if (acct === 'toss') return '토스뱅크';
+    if (acct === 'bank') return '신한은행';
+    return '현금';
+  }
+
+  /* ---------- state ---------- */
+  var store = { overrides: new Map(), deleted: new Set(), custom: new Map(), balBank: null, balToss: null };
+  var TX = [];
+  var ui = {
+    tab: 'home', month: curMonthDot(), src: 'all', includeTransfer: false, carry: true,
+    listAll: false, catFilter: 'all', query: '',
+    addOpen: false, addCat: 'etc', addPay: 'bank', addDir: 'out',
+    topSort: 'freq', sheetId: null, confirmDel: false,
+    resetAsk: false, restoreText: '', restoreError: '', pendingRestore: null
+  };
+
+  // APK 첫 실행 때 window.LedgerAndroid.getInitialSeed()(assets/seed.json)로
+  // 시드 내역·메타·저장 상태를 이 기기의 localStorage에 딱 한 번 채워 넣는다.
+  function applyAndroidSeed() {
+    try {
+      if (localStorage.getItem(SEED_FLAG) === '1') return;
+      if (!window.LedgerAndroid || typeof window.LedgerAndroid.getInitialSeed !== 'function') return;
+      var raw = window.LedgerAndroid.getInitialSeed();
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return;
+      if (data.seed_txns && typeof data.seed_txns === 'object') {
+        localStorage.setItem(PREFIX + 'seed_txns', JSON.stringify(data.seed_txns));
+      }
+      if (data.meta && typeof data.meta === 'object') {
+        localStorage.setItem(PREFIX + 'meta', JSON.stringify(data.meta));
+      }
+      if (data.state && typeof data.state === 'object') {
+        Object.keys(data.state).forEach(function (k) {
+          if (k.indexOf(PREFIX) === 0) localStorage.setItem(k, String(data.state[k]));
+        });
+      }
+      localStorage.setItem(SEED_FLAG, '1');
+    } catch (e) {}
+  }
+
+  // localStorage에 보관된 시드 내역(sl:v1:seed_txns)과 메타(sl:v1:meta)를 읽는다.
+  // 공개 페이지처럼 저장된 시드가 없으면 빈 상태 그대로 둔다.
+  function loadSeedData() {
+    SEED_SH = []; SEED_BANK = []; SEED_TOSS = [];
+    BASE_BALANCE = { bank: 0, toss: 0 };
+    STATEMENTS = [];
+    try {
+      var raw = localStorage.getItem(PREFIX + 'seed_txns');
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && typeof d === 'object') {
+          if (Array.isArray(d.sh)) SEED_SH = d.sh;
+          if (Array.isArray(d.bank)) SEED_BANK = d.bank;
+          if (Array.isArray(d.toss)) SEED_TOSS = d.toss;
+        }
+      }
+      var metaRaw = localStorage.getItem(PREFIX + 'meta');
+      if (metaRaw) {
+        var m = JSON.parse(metaRaw);
+        if (m && typeof m === 'object') {
+          if (m.baseBalance && typeof m.baseBalance === 'object') {
+            var bb = Number(m.baseBalance.bank), bt = Number(m.baseBalance.toss);
+            if (isFinite(bb) && isFinite(bt)) BASE_BALANCE = { bank: bb, toss: bt };
+          }
+          if (Array.isArray(m.statements)) STATEMENTS = m.statements;
+          if (Array.isArray(m.notes) && m.notes.length) NOTES = m.notes;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function loadStore() {
+    store.overrides.clear(); store.deleted.clear(); store.custom.clear();
+    store.balBank = null; store.balToss = null;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(PREFIX) !== 0) continue;
+        var rest = k.slice(PREFIX.length);
+        var val = localStorage.getItem(k);
+        if (rest.indexOf('cat:') === 0) { if (val && (PICK_MAP[val] || val === 'income' || val === 'transfer')) store.overrides.set(rest.slice(4), val); }
+        else if (rest.indexOf('del:') === 0) { if (val === '1') store.deleted.add(rest.slice(4)); }
+        else if (rest.indexOf('custom:') === 0) {
+          try {
+            var o = JSON.parse(val);
+            if (o && typeof o.id === 'string' && typeof o.merchant === 'string' && typeof o.amount === 'number') store.custom.set(rest.slice(7), o);
+          } catch (e) {}
+        }
+        else if (rest === 'bal:bank' || rest === 'bal:toss') {
+          if (val !== null && /^-?\d+$/.test(String(val).trim())) {
+            var bn = parseInt(val, 10);
+            if (isFinite(bn)) { if (rest === 'bal:bank') store.balBank = bn; else store.balToss = bn; }
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function buildTx() {
+    var arr = [];
+    SEED_BANK.forEach(function (s, i) {
+      var id = 'b' + String(i + 1).padStart(3, '0');
+      if (store.deleted.has(id)) return;
+      var dt = s[0], merchant = s[1], amt = s[2], cat = s[3], ttype = s[4] || '', org = s[5] || '', memo = s[6] || '';
+      var salary = s[7] === 1;
+      var baseCat = CAT_MAP[cat] ? cat : 'etc';
+      var refund = amt > 0 && baseCat !== 'income' && baseCat !== 'transfer' && baseCat !== 'remit';
+      var ov = store.overrides.get(id);
+      var effCat = baseCat;
+      if (amt > 0 && !refund) {
+        // 입금(수입/내 계좌 이동/타인 송금)은 상세에서 서로 바꿀 수 있어요
+        if (ov === 'income' || ov === 'transfer' || ov === 'remit') effCat = ov;
+      } else if (ov && PICK_MAP[ov] && baseCat !== 'transfer') {
+        effCat = ov;
+      }
+      arr.push({
+        id: id, src: 'bank', dt: dt, date: dt.slice(0, 10), ym: dt.slice(0, 7),
+        merchant: merchant, amount: amt, approval: '',
+        baseCat: baseCat, cat: effCat,
+        kind: 'bank', ttype: ttype, org: org, memo: memo, salary: salary,
+        flow: amt < 0 ? 'out' : 'in', transfer: effCat === 'transfer', refund: refund
+      });
+    });
+    SEED_TOSS.forEach(function (s, i) {
+      var id = 't' + String(i + 1).padStart(3, '0');
+      if (store.deleted.has(id)) return;
+      var dt = s[0], merchant = s[1], amt = s[2], cat = s[3], code = s[4], org = s[5] || '', memo = s[6] || '';
+      var baseCat = CAT_MAP[cat] ? cat : 'etc';
+      var refund = amt > 0 && baseCat !== 'income' && baseCat !== 'transfer' && baseCat !== 'remit';
+      var ov = store.overrides.get(id);
+      var effCat = baseCat;
+      if (amt > 0 && !refund) {
+        // 입금(수입/내 계좌 이동/타인 송금)은 상세에서 서로 바꿀 수 있어요
+        if (ov === 'income' || ov === 'transfer' || ov === 'remit') effCat = ov;
+      } else if (ov && PICK_MAP[ov] && baseCat !== 'transfer') {
+        effCat = ov;
+      }
+      // 토스뱅크 입금 중 본인 계좌이체는 월급(수입)이 아니다.
+      var salary = false;
+      arr.push({
+        id: id, src: 'toss', dt: dt, date: dt.slice(0, 10), ym: dt.slice(0, 7),
+        merchant: merchant, amount: amt, approval: '',
+        baseCat: baseCat, cat: effCat,
+        kind: code === 'c' ? 'toss-card' : 'toss-bank',
+        ttype: TOSS_TYPE[code] || '', org: org, memo: memo, salary: salary,
+        flow: amt < 0 ? 'out' : 'in', transfer: effCat === 'transfer', refund: refund
+      });
+    });
+    store.custom.forEach(function (o, id) {
+      if (store.deleted.has(id)) return;
+      var dt = (typeof o.dt === 'string' && o.dt.length >= 10) ? o.dt : (String(o.date || '') + ' 00:00');
+      if (!/^\d{4}\.\d{2}\.\d{2}/.test(dt)) return;
+      var isIn = o.dir === 'in';
+      var acct = manualAcctOf(o);
+      var ov = store.overrides.get(id);
+      var baseCat = isIn ? 'income' : (PICK_MAP[o.cat] ? o.cat : 'etc');
+      var effCat = baseCat;
+      if (isIn) { if (ov === 'income' || ov === 'transfer' || ov === 'remit') effCat = ov; }
+      else if (ov && PICK_MAP[ov]) effCat = ov;
+      arr.push({
+        id: id, src: 'manual', dt: dt, date: dt.slice(0, 10), ym: dt.slice(0, 7),
+        merchant: o.merchant, amount: isIn ? Math.abs(o.amount) : -Math.abs(o.amount), approval: '',
+        baseCat: baseCat, cat: effCat,
+        kind: acct === 'cash' ? 'cash' : 'bank', acct: acct, ttype: '', org: '', memo: '', salary: false,
+        flow: isIn ? 'in' : 'out', transfer: isIn && effCat === 'transfer', refund: false
+      });
+    });
+    arr.sort(function (a, b) {
+      if (a.dt !== b.dt) return a.dt < b.dt ? 1 : -1;
+      return a.amount - b.amount;
+    });
+    TX = arr;
+  }
+
+  function scopeTx() {
+    if (ui.src === 'all') return TX;
+    return TX.filter(function (t) { return t.src === ui.src; });
+  }
+  function getMonths() {
+    var seen = {};
+    scopeTx().forEach(function (t) { seen[t.ym] = 1; });
+    return Object.keys(seen).sort();
+  }
+  function normalizeMonth() {
+    if (ui.src === 'shinhan') ui.src = 'bank';
+    if (ui.src === 'manual' && !store.custom.size) ui.src = 'all';
+    var ms = getMonths();
+    if (!ms.length) { ui.month = curMonthDot(); return; }
+    if (ms.indexOf(ui.month) === -1) ui.month = ms[ms.length - 1];
+  }
+  function saveUi() {
+    try {
+      sessionStorage.setItem('sl:tab', ui.tab);
+      sessionStorage.setItem('sl:month', ui.month);
+      sessionStorage.setItem('sl:src', ui.src);
+      sessionStorage.setItem('sl:incl', ui.includeTransfer ? '1' : '0');
+    } catch (e) {}
+  }
+
+  /* ---------- money rules ---------- */
+  function spendOf(t, includeTransfer) {
+    if (t.flow === 'out') {
+      if (t.transfer && !includeTransfer) return 0;
+      return Math.abs(t.amount);
+    }
+    return t.refund ? -Math.abs(t.amount) : 0;
+  }
+  function incomeOf(t) { return (t.flow === 'in' && !t.refund && t.cat === 'income') ? Math.abs(t.amount) : 0; }
+  function transferOutOf(t) { return (t.flow === 'out' && t.transfer) ? Math.abs(t.amount) : 0; }
+  function transferInOf(t) { return (t.flow === 'in' && t.transfer) ? Math.abs(t.amount) : 0; }
+
+  /* ---------- carry-over rules (전달 남은 돈 이월) ---------- */
+  // 데이터에 있는 가장 이른 달부터 순서대로: 전달 이월 = 그 전 달들의 (수입 − 지출) 누적,
+  // 이월 후 남은 돈 = 전달 이월 + 이번 달 (수입 − 지출). 출처 필터·내 계좌 이동 스위치를 그대로 따른다.
+  // 시작 금액(carryOpening)은 현재 통장 잔액에서 이 범위의 전체 기간 (수입 − 지출)을 뺀 역산값이다.
+  // 역산 시작 금액: 현재 통장 잔액(전체는 신한은행+토스뱅크 합계, 통장 필터는 그 통장 잔액)에서
+  // 이 범위의 전체 기간 (수입 − 지출)을 뺀 값. 그래서 가장 최근 달의 '이월 포함 남은 돈'은
+  // 현재 통장 잔액과 1원까지 같아지고, 내역을 추가·삭제해도 시작 금액은 그대로다.
+  // '내 계좌 이동 포함'은 이동 입금이 수입에 안 들어가 합계 기준이 통장 잔액과 달라서,
+  // '직접 추가' 단독 범위는 기준 잔액이 없어서 0원부터 시작한다.
+  function carryOpening() {
+    if (ui.includeTransfer || ui.src === 'manual') return 0;
+    var bt = balTotals();
+    var scopeBal = ui.src === 'bank' ? bt.bank : (ui.src === 'toss' ? bt.toss : bt.total);
+    var net = 0;
+    scopeTx().forEach(function (t) { net += incomeOf(t) - spendOf(t, false); });
+    return scopeBal - net;
+  }
+  function carrySeries() {
+    var scoped = scopeTx();
+    var inc = ui.includeTransfer;
+    var map = {}, months = [];
+    scoped.forEach(function (t) {
+      var m = map[t.ym];
+      if (!m) { m = map[t.ym] = { ym: t.ym, income: 0, sum: 0, n: 0 }; months.push(t.ym); }
+      m.income += incomeOf(t);
+      m.sum += spendOf(t, inc);
+      m.n += 1;
+    });
+    months.sort();
+    var acc = carryOpening();
+    return months.map(function (ym) {
+      var m = map[ym];
+      m.net = m.income - m.sum;
+      m.carryIn = acc;
+      m.carryOut = acc + m.net;
+      acc = m.carryOut;
+      return m;
+    });
+  }
+
+  /* ---------- balance rules (현재 통장 잔액) ---------- */
+  // 기준 잔액(sl:v1:bal:bank / sl:v1:bal:toss) + 내역 반영액(시드 삭제 되돌리기 + 직접 추가 증감).
+  // 시드 내역은 이미 기준 잔액에 반영돼 있으므로, 삭제한 시드만 반대로 되돌리고 새로 추가한 항목만 반영한다.
+  // 내 계좌 이동(transfer)과 현금 결제는 통장 잔액에 반영하지 않는다.
+  function balBase() {
+    return {
+      bank: store.balBank === null ? BASE_BALANCE.bank : store.balBank,
+      toss: store.balToss === null ? BASE_BALANCE.toss : store.balToss
+    };
+  }
+  function balAdjust() {
+    var bank = 0, toss = 0;
+    SEED_BANK.forEach(function (s, i) {
+      if (!store.deleted.has('b' + String(i + 1).padStart(3, '0'))) return;
+      if ((CAT_MAP[s[3]] ? s[3] : 'etc') === 'transfer') return;
+      bank += -s[2];
+    });
+    SEED_TOSS.forEach(function (s, i) {
+      if (!store.deleted.has('t' + String(i + 1).padStart(3, '0'))) return;
+      if ((CAT_MAP[s[3]] ? s[3] : 'etc') === 'transfer') return;
+      toss += -s[2];
+    });
+    store.custom.forEach(function (o, id) {
+      if (store.deleted.has(id)) return;
+      var acct = manualAcctOf(o);
+      if (acct === 'cash') return;
+      var isIn = o.dir === 'in';
+      if (isIn && store.overrides.get(id) === 'transfer') return;
+      var amt = Math.abs(Number(o.amount) || 0);
+      var delta = isIn ? amt : -amt;
+      if (acct === 'toss') toss += delta; else bank += delta;
+    });
+    return { bank: bank, toss: toss };
+  }
+  function balTotals() {
+    var b = balBase(), a = balAdjust();
+    var bank = b.bank + a.bank, toss = b.toss + a.toss;
+    return { bank: bank, toss: toss, total: bank + toss, adjBank: a.bank, adjToss: a.toss };
+  }
+
+  /* ---------- render: shared ---------- */
+  function renderSrcBar() {
+    var opts = [{ id: 'all', name: '전체' }, { id: 'bank', name: '신한은행' }, { id: 'toss', name: '토스뱅크' }];
+    if (store.custom.size) opts.push({ id: 'manual', name: '직접 추가' });
+    if (ui.src === 'manual' && !store.custom.size) ui.src = 'all';
+    $('#srcBar').innerHTML = opts.map(function (o) {
+      var on = ui.src === o.id;
+      return '<button type="button" class="chip' + (on ? ' active' : '') + '" data-action="set-src" data-src="' + o.id + '" aria-pressed="' + on + '">' + o.name + '</button>';
+    }).join('');
+  }
+
+  function renderAll() {
+    captureRestoreText();
+    normalizeMonth();
+    var panels = { home: 'panel-home', list: 'panel-list', month: 'panel-month', tools: 'panel-tools' };
+    Object.keys(panels).forEach(function (k) {
+      var el = document.getElementById(panels[k]);
+      if (el) el.hidden = (k !== ui.tab);
+    });
+    $$('.tab').forEach(function (b) {
+      var on = b.dataset.tab === ui.tab;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    renderSrcBar();
+    if (ui.tab === 'home') renderHome();
+    if (ui.tab === 'list') renderList();
+    if (ui.tab === 'month') renderMonthTab();
+    if (ui.tab === 'tools') renderTools();
+    renderSheet();
+  }
+
+  /* ---------- render: home ---------- */
+  function renderBalance() {
+    var el = $('#balCard'); if (!el) return;
+    var bt = balTotals();
+    var mode = ui.src === 'bank' ? 'bank' : (ui.src === 'toss' ? 'toss' : 'all');
+    var main = mode === 'bank' ? bt.bank : (mode === 'toss' ? bt.toss : bt.total);
+    var title = mode === 'bank' ? '신한은행 현재 잔액' : (mode === 'toss' ? '모임통장 현재 잔액' : '현재 통장 잔액');
+    var bankOn = mode === 'bank', tossOn = mode === 'toss';
+    el.innerHTML =
+      '<div class="bal-head">' +
+        '<h2 class="bal-title">' + esc(title) + '</h2>' +
+        '<button type="button" class="bal-fit" data-action="open-bal">잔액 맞추기</button>' +
+      '</div>' +
+      '<div class="bal-total' + (main < 0 ? ' neg' : '') + '">' + num(main) + '<span class="unit">원</span></div>' +
+      '<div class="bal-accounts">' +
+        '<div class="bal-acc' + (tossOn ? ' on' : '') + '">' +
+          '<span class="bal-acc-k"><span class="dot" style="background:var(--badge-ts-fg)"></span>모임통장</span>' +
+          '<span class="bal-acc-v">' + won(bt.toss) + '</span>' +
+          (bt.adjToss ? '<span class="bal-acc-d">추가·삭제 반영 ' + signedNum(bt.adjToss) + '원</span>' : '') +
+        '</div>' +
+        '<div class="bal-acc' + (bankOn ? ' on' : '') + '">' +
+          '<span class="bal-acc-k"><span class="dot" style="background:var(--badge-bk-fg)"></span>신한은행</span>' +
+          '<span class="bal-acc-v">' + won(bt.bank) + '</span>' +
+          (bt.adjBank ? '<span class="bal-acc-d">추가·삭제 반영 ' + signedNum(bt.adjBank) + '원</span>' : '') +
+        '</div>' +
+      '</div>';
+  }
+  function renderHome() {
+    renderBalance();
+    var months = getMonths();
+    var idx = months.indexOf(ui.month);
+    var lab = $('#homeMonthLabel'); if (lab) lab.textContent = ymLabel(ui.month);
+    var pb = $('#homePrev'), nb = $('#homeNext');
+    if (pb) pb.disabled = idx <= 0;
+    if (nb) nb.disabled = idx >= months.length - 1;
+
+    var inc = ui.includeTransfer;
+    var scoped = scopeTx();
+    var list = scoped.filter(function (t) { return t.ym === ui.month; });
+    var prevYm = addMonth(ui.month, -1);
+    var hasPrev = months.indexOf(prevYm) !== -1;
+    var prevTotal = null;
+    if (hasPrev) {
+      prevTotal = scoped.filter(function (t) { return t.ym === prevYm; }).reduce(function (s, t) { return s + spendOf(t, inc); }, 0);
+    }
+    var total = list.reduce(function (s, t) { return s + spendOf(t, inc); }, 0);
+
+    var dates = list.map(function (t) { return t.date; }).sort();
+    var range = dates.length ? (dates[0] === dates[dates.length - 1] ? fmtMD(dates[0]) : fmtMD(dates[0]) + ' ~ ' + fmtMD(dates[dates.length - 1])) : '';
+
+    var income = 0, tIn = 0, tOut = 0;
+    list.forEach(function (t) { income += incomeOf(t); tIn += transferInOf(t); tOut += transferOutOf(t); });
+    var net = income - total;
+
+    var diffHtml = '';
+    if (!list.length) {
+      diffHtml = '<div class="h-diff">이 달에는 내역이 없어요</div>';
+    } else if (prevTotal === null) {
+      diffHtml = '<div class="h-diff">지난달 내역이 없어 비교할 수 없어요</div>';
+    } else {
+      var d = total - prevTotal;
+      if (d > 0) diffHtml = '<div class="h-diff">지난달보다 ' + won(d) + ' 더 썼어요</div>';
+      else if (d < 0) diffHtml = '<div class="h-diff">지난달보다 ' + won(-d) + ' 덜 썼어요</div>';
+      else diffHtml = '<div class="h-diff">지난달과 같아요</div>';
+      var pct = prevTotal > 0 ? Math.round(Math.abs(d) / prevTotal * 100) : null;
+      diffHtml += '<div class="h-sub">지난달 지출 ' + won(prevTotal) + (pct !== null ? ' · ' + (d >= 0 ? '+' : '-') + pct + '%' : '') + '</div>';
+    }
+    var subLine = list.length ? '<div class="h-sub">' + list.length + '건 · ' + range + ' 기준</div>' : '';
+    var srcPart = ui.src === 'all' ? '전체' : srcName(ui.src);
+    var carryOn = !!ui.carry;
+    var series = carrySeries();
+    var cur = null, curIdx = -1;
+    series.forEach(function (d, i) { if (d.ym === ui.month) { cur = d; curIdx = i; } });
+    var carryIn = cur ? cur.carryIn : 0;
+    var carryOut = cur ? cur.carryOut : net;
+    var headHtml =
+      '<div class="h-head">' +
+        '<div class="h-label">' + ymMonth(ui.month) + '월 수입 vs 지출 · ' + esc(srcPart) + '</div>' +
+        '<button type="button" class="h-toggle" data-action="toggle-carry" role="switch" aria-checked="' + (carryOn ? 'true' : 'false') + '" aria-label="이월 포함">' +
+          '<span>이월 포함</span><span class="h-switch"><span class="h-knob"></span></span>' +
+        '</button>' +
+      '</div>';
+    var heroHtml;
+    if (!list.length) {
+      heroHtml = headHtml + diffHtml;
+    } else if (carryOn) {
+      var coutCls = carryOut > 0 ? ' pos' : (carryOut < 0 ? ' neg' : '');
+      var cinCls = carryIn > 0 ? ' pos' : (carryIn < 0 ? ' neg' : '');
+      var netClsC = net > 0 ? ' pos' : (net < 0 ? ' neg' : '');
+      var outTxtC = (total < 0 ? '+' : '-') + num(Math.abs(total)) + '원';
+      var firstNote = '';
+      if (curIdx === 0) {
+        if (inc) {
+          firstNote = '<div class="h-note">내 계좌 이동을 포함하면 통장 잔액과 합계 기준이 달라서 전달 이월은 0원부터 계산해요.</div>';
+        } else if (ui.src === 'manual') {
+          firstNote = '<div class="h-note">직접 추가한 내역만 계산해 통장 기준 잔액이 없어 전달 이월은 0원부터 시작해요.</div>';
+        } else {
+          var openBal = carryOpening();
+          var basisName = ui.src === 'bank' ? '신한은행 현재 잔액' : (ui.src === 'toss' ? '모임통장 현재 잔액' : '현재 통장 잔액');
+          firstNote = '<div class="h-note">' + basisName + ' 기준으로 역산한 시작 금액(' + signedNum(openBal) + '원)부터 계산해요.</div>';
+        }
+      } else if (curIdx === series.length - 1 && curIdx > 0 && !inc && ui.src !== 'manual') {
+        var balName = ui.src === 'bank' ? '신한은행 현재 잔액' : (ui.src === 'toss' ? '모임통장 현재 잔액' : '현재 통장 잔액');
+        firstNote = '<div class="h-note">이 달의 이월 포함 남은 돈은 ' + balName + '과 같아요.</div>';
+      }
+      heroHtml =
+        headHtml +
+        '<div class="h-netk">이월 포함 남은 돈</div>' +
+        '<div class="h-amt' + coutCls + '">' + signedNum(carryOut) + '<span class="unit">원</span></div>' +
+        '<div class="h-flow four">' +
+          '<div class="h-box"><span class="h-k">전달 이월</span><span class="h-v' + cinCls + '">' + signedNum(carryIn) + '원</span></div>' +
+          '<div class="h-box"><span class="h-k">이번 달 남은 돈</span><span class="h-v' + netClsC + '">' + signedNum(net) + '원</span></div>' +
+          '<div class="h-box"><span class="h-k">이번 달 수입</span><span class="h-v in">+' + num(income) + '원</span></div>' +
+          '<div class="h-box"><span class="h-k">이번 달 지출</span><span class="h-v out">' + outTxtC + '</span></div>' +
+        '</div>' +
+        firstNote + diffHtml + subLine;
+    } else {
+      var netCls = net > 0 ? ' pos' : (net < 0 ? ' neg' : '');
+      var outTxt = (total < 0 ? '+' : '-') + num(Math.abs(total)) + '원';
+      heroHtml =
+        headHtml +
+        '<div class="h-netk">남은 돈 (수입 − 지출)</div>' +
+        '<div class="h-amt' + netCls + '">' + signedNum(net) + '<span class="unit">원</span></div>' +
+        '<div class="h-flow">' +
+          '<div class="h-box"><span class="h-k">수입</span><span class="h-v in">+' + num(income) + '원</span></div>' +
+          '<div class="h-box"><span class="h-k">지출</span><span class="h-v out">' + outTxt + '</span></div>' +
+        '</div>' +
+        diffHtml + subLine;
+    }
+    $('#hero').innerHTML = heroHtml;
+
+    // partial-month note
+    var noteEl = $('#homeNote');
+    var note = '';
+    if (list.length) {
+      var p = ui.month.split('.');
+      var lastDay = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+      if (dates[0] !== ui.month + '.01' || dates[dates.length - 1] !== ui.month + '.' + pad2(lastDay)) {
+        note = '이 달 내역은 ' + fmtMD(dates[0]) + ' ~ ' + fmtMD(dates[dates.length - 1]) + ' 기준이에요.';
+      }
+    }
+    if (noteEl) { noteEl.hidden = !note; noteEl.textContent = note; }
+
+    // transfer card (내 계좌 이동 제외 스위치)
+    var fc = $('#flowCard');
+    if (fc) {
+      if (!tIn && !tOut) {
+        fc.hidden = true; fc.innerHTML = '';
+      } else {
+        fc.hidden = false;
+        var parts = [];
+        if (tOut > 0) parts.push('이동 출금 ' + won(tOut));
+        if (tIn > 0) parts.push('이동 입금 ' + won(tIn));
+        fc.innerHTML =
+          '<div class="flow-main">' +
+            '<div class="flow-k"><b>내 계좌 이동 제외</b> <span class="flow-zero">' + (inc ? '지출에 포함' : '빼고 계산') + '</span></div>' +
+            '<div class="flow-sub">신한 ↔ 토스 등 내 계좌끼리 옮긴 돈만 빼고 계산</div>' +
+            '<div class="flow-sub">' + esc(parts.join(' · ')) + '</div>' +
+          '</div>' +
+          '<button type="button" class="switchbtn" data-action="toggle-transfer" role="switch" aria-checked="' + (!inc) + '" aria-label="내 계좌 이동 제외">' +
+            '<span class="sw-label">' + (inc ? '포함' : '제외') + '</span>' +
+            '<span class="switch' + (!inc ? ' on' : '') + '"><span class="knob"></span></span>' +
+          '</button>';
+      }
+    }
+
+    // categories
+    var sumMap = {};
+    (inc ? CATS : PICK_CATS).forEach(function (c) { sumMap[c.id] = { id: c.id, name: c.name, sum: 0, n: 0 }; });
+    list.forEach(function (t) {
+      var sp = spendOf(t, inc);
+      if (sp === 0) return;
+      var c = sumMap[t.cat] || sumMap.etc;
+      if (!c) return;
+      c.sum += sp; c.n += 1;
+    });
+    var rows = Object.keys(sumMap).map(function (k) { return sumMap[k]; }).filter(function (c) { return c.n > 0; });
+    rows.sort(function (a, b) { return b.sum - a.sum; });
+
+    var html = '<h2 class="sec-title">카테고리별 지출 <span class="sec-sub">' + (rows.length ? '탭하면 내역으로' : '') + '</span></h2>';
+    if (!rows.length) {
+      html += '<div class="empty"><p class="empty-title">이 달의 지출이 없어요</p><p class="empty-sub">내역 탭에서 지출·수입을 직접 추가할 수도 있어요.</p></div>';
+    } else {
+      var posRows = rows.filter(function (c) { return c.sum > 0; });
+      var posSum = posRows.reduce(function (s, c) { return s + c.sum; }, 0) || 1;
+      html += '<div class="stack">' + posRows.map(function (c) {
+        return '<span style="width:' + (c.sum / posSum * 100).toFixed(2) + '%;background:var(--c-' + c.id + ')"></span>';
+      }).join('') + '</div>';
+      html += '<div class="cat-list">' + rows.map(function (c) {
+        var pct = total > 0 ? Math.round(c.sum / total * 100) : 0;
+        return '<button type="button" class="cat-row" data-action="goto-cat" data-cat="' + c.id + '">' +
+          '<span class="dot" style="background:var(--c-' + c.id + ')"></span>' +
+          '<span class="cat-name">' + esc(c.name) + '<span class="cat-n">' + c.n + '건</span></span>' +
+          '<span class="cat-amt">' + won(c.sum) + '</span>' +
+          '<span class="cat-pct">' + pct + '%</span>' +
+        '</button>';
+      }).join('') + '</div>';
+      if (rows.some(function (c) { return c.sum < 0; })) {
+        html += '<p class="note" style="margin-top:6px">환불·취소가 반영돼 합계가 마이너스인 카테고리가 있어요.</p>';
+      }
+    }
+    $('#catCard').innerHTML = html;
+  }
+
+  /* ---------- render: list ---------- */
+  function renderList() {
+    var inc = ui.includeTransfer;
+    var months = getMonths();
+    var idx = months.indexOf(ui.month);
+    var bar = $('#listBar');
+    if (ui.listAll) {
+      bar.innerHTML = '<div class="list-all-label">전체 기간</div>' +
+        '<button type="button" class="ghost-btn" data-action="toggle-all">월별로 보기</button>';
+    } else {
+      bar.innerHTML =
+        '<div class="monthbar">' +
+          '<button type="button" class="mbtn" data-action="prev-month" aria-label="이전 달"' + (idx <= 0 ? ' disabled' : '') + '><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg></button>' +
+          '<span class="mlabel">' + ymLabel(ui.month) + '</span>' +
+          '<button type="button" class="mbtn" data-action="next-month" aria-label="다음 달"' + (idx >= months.length - 1 ? ' disabled' : '') + '><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg></button>' +
+        '</div>' +
+        '<button type="button" class="ghost-btn" data-action="toggle-all">전체 기간</button>';
+    }
+
+    var chipCats = CATS;
+    var chips = '<button type="button" class="chip' + (ui.catFilter === 'all' ? ' active' : '') + '" data-action="filter-cat" data-cat="all">전체</button>';
+    chipCats.forEach(function (c) {
+      chips += '<button type="button" class="chip' + (ui.catFilter === c.id ? ' active' : '') + '" data-action="filter-cat" data-cat="' + c.id + '"><span class="dot" style="background:var(--c-' + c.id + ')"></span>' + c.name + '</button>';
+    });
+    chips += '<button type="button" class="chip' + (ui.catFilter === 'income' ? ' active' : '') + '" data-action="filter-cat" data-cat="income"><span class="dot" style="background:var(--c-income)"></span>수입</button>';
+    $('#catChips').innerHTML = chips;
+
+    var list = scopeTx();
+    if (!ui.listAll) list = list.filter(function (t) { return t.ym === ui.month; });
+    if (ui.catFilter !== 'all') list = list.filter(function (t) { return t.cat === ui.catFilter; });
+    var q = normText(ui.query);
+    if (q) list = list.filter(function (t) { return normText(t.merchant).indexOf(q) !== -1 || normText(t.memo).indexOf(q) !== -1; });
+
+    var spend = 0, income = 0, tOut = 0, tIn = 0;
+    list.forEach(function (t) { spend += spendOf(t, inc); income += incomeOf(t); tOut += transferOutOf(t); tIn += transferInOf(t); });
+
+    var sParts = [];
+    if (spend !== 0 || (tOut === 0 && tIn === 0)) sParts.push('지출 ' + won(spend));
+    if (income > 0) sParts.push('수입 +' + won(income));
+    if (income > 0 && spend !== 0) sParts.push('남은 돈 ' + signedNum(income - spend) + '원');
+    if (!inc && tOut > 0) sParts.push('내 계좌 이동 ' + won(tOut) + ' 제외');
+    if (tOut + tIn > 0 && (spend === 0 && income === 0)) {
+      sParts = [];
+      if (tOut > 0) sParts.push('내 계좌 이동 출금 ' + won(tOut));
+      if (tIn > 0) sParts.push('내 계좌 이동 입금 ' + won(tIn));
+    }
+    $('#listSummary').innerHTML = '<span>' + list.length + '건</span><span>' + esc(sParts.join(' · ')) + '</span>';
+
+    var clearBtn = $('#searchClear'); if (clearBtn) clearBtn.hidden = !ui.query;
+
+    var wrap = $('#txList');
+    if (!list.length) {
+      var hasFilter = ui.catFilter !== 'all' || q;
+      wrap.innerHTML = '<div class="card"><div class="empty">' +
+        '<p class="empty-title">' + (hasFilter ? '조건에 맞는 내역이 없어요' : '이 달에는 내역이 없어요') + '</p>' +
+        '<p class="empty-sub">' + (hasFilter ? '검색어나 카테고리 필터를 바꿔 보세요.' : '다른 달을 골라 보거나, 지출·수입을 직접 추가해 보세요.') + '</p></div></div>';
+    } else {
+      var days = [];
+      var cur = null;
+      list.forEach(function (t) {
+        if (!cur || cur.date !== t.date) { cur = { date: t.date, items: [] }; days.push(cur); }
+        cur.items.push(t);
+      });
+      wrap.innerHTML = days.map(function (d) {
+        var dayNet = 0, hasMoney = false;
+        d.items.forEach(function (t) {
+          var sp = spendOf(t, inc), ic = incomeOf(t);
+          if (sp !== 0 || ic !== 0) hasMoney = true;
+          dayNet += ic - sp;
+        });
+        var sumTxt;
+        if (!hasMoney) sumTxt = d.items.length + '건';
+        else if (dayNet > 0) sumTxt = d.items.length + '건 · +' + won(dayNet);
+        else if (dayNet < 0) sumTxt = d.items.length + '건 · ' + won(-dayNet);
+        else sumTxt = d.items.length + '건 · 0원';
+        return '<div class="day">' +
+          '<div class="day-head"><span class="day-date">' + dayTitle(d.date) + '</span><span class="day-sum">' + sumTxt + '</span></div>' +
+          '<div class="day-card">' + d.items.map(txRowHtml).join('') + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    renderAddFormControls();
+  }
+
+  function txRowHtml(t) {
+    var time = t.dt.length >= 16 ? t.dt.slice(11, 16) : '';
+    var cat = CAT_MAP[t.cat] || CAT_MAP.etc;
+    var sub;
+    if (t.cat === 'income') {
+      sub = (t.salary ? '월급·수입' : '수입') + (t.ttype ? ' · ' + ttypeShort(t.ttype) : '') + (time ? ' · ' + time : '');
+    } else if (t.kind === 'toss-bank' || t.kind === 'bank') {
+      sub = cat.name + (t.ttype ? ' · ' + ttypeShort(t.ttype) : '') + (time ? ' · ' + time : '');
+    } else {
+      sub = cat.name + (time ? ' · ' + time : '');
+    }
+    var tags = '';
+    if (t.salary && t.cat === 'income') tags += '<span class="tag tag-salary">월급</span>';
+    if (t.refund) tags += '<span class="tag tag-refund">' + (t.ttype === '신한체' ? '취소' : '환불') + '</span>';
+    if (t.transfer) tags += '<span class="tag tag-transfer">이동</span>';
+    var memoTag = t.memo ? '<span class="memo-tag">' + esc(t.memo) + '</span>' : '';
+    var sign = t.flow === 'in' ? '+' : '-';
+    return '<button type="button" class="tx-row" data-action="open-tx" data-id="' + esc(t.id) + '">' +
+      '<span class="tx-main">' +
+        '<span class="tx-line1"><span class="tx-merchant">' + esc(t.merchant) + '</span>' + memoTag + tags + '</span>' +
+        '<span class="tx-sub">' + badgeHtml(t) + '<span class="dot" style="background:var(--c-' + t.cat + ')"></span><span class="tx-subtx">' + esc(sub) + '</span></span>' +
+      '</span>' +
+      '<span class="tx-amt' + (t.flow === 'in' ? ' tx-in' : '') + '">' + sign + num(Math.abs(t.amount)) + '원</span>' +
+    '</button>';
+  }
+
+  function renderAddFormControls() {
+    var isIn = ui.addDir === 'in';
+    var form = $('#addForm');
+    if (form) form.hidden = !ui.addOpen;
+    var tl = $('#addToggleLabel'); if (tl) tl.textContent = ui.addOpen ? '추가 폼 닫기' : '지출·수입 직접 추가';
+    var tg = $('#addToggle'); if (tg) tg.setAttribute('aria-expanded', ui.addOpen ? 'true' : 'false');
+    var ft = $('#addFormTitle'); if (ft) ft.textContent = isIn ? '수입(월급 등) 추가' : '지출 추가';
+    $$('#addForm .segbar button').forEach(function (b) {
+      var on = b.getAttribute('data-dir') === ui.addDir;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var ml = $('#fMerchantLabel'); if (ml) ml.textContent = isIn ? '어디서 들어왔나요' : '어디에 썼나요';
+    var mEl = $('#fMerchant'); if (mEl) mEl.placeholder = isIn ? '예: 월급, 이자, 캐시백' : '예: 편의점, 식당 이름';
+    var pl = $('#payLabel'); if (pl) pl.textContent = isIn ? '받은 방법' : '결제수단';
+    var tossChip = $('#payChips [data-pay="toss"]'); if (tossChip) tossChip.textContent = isIn ? '토스뱅크' : '토스뱅크';
+    $$('#payChips .chip').forEach(function (b) { b.classList.toggle('active', b.dataset.pay === ui.addPay); });
+    var ph = $('#payBalHint');
+    if (ph) {
+      if (ui.addPay === 'cash') { ph.hidden = false; ph.textContent = '현금은 통장 잔액에 반영되지 않아요.'; }
+      else { ph.hidden = true; ph.textContent = ''; }
+    }
+    var cf = $('#addCatField'); if (cf) cf.hidden = isIn;
+    var cc = $('#addCatChips');
+    if (cc) {
+      cc.innerHTML = PICK_CATS.map(function (c) {
+        return '<button type="button" class="chip' + (ui.addCat === c.id ? ' active' : '') + '" data-action="pick-addcat" data-cat="' + c.id + '"><span class="dot" style="background:var(--c-' + c.id + ')"></span>' + c.name + '</button>';
+      }).join('');
+    }
+  }
+
+  /* ---------- render: month ---------- */
+  function renderMonthTab() {
+    var inc = ui.includeTransfer;
+    var scoped = scopeTx();
+    var data = carrySeries();
+    var max = 1;
+    data.forEach(function (d) { if (d.sum > max) max = d.sum; if (d.income > max) max = d.income; });
+    var sel = null;
+    data.forEach(function (d) { if (d.ym === ui.month) sel = d; });
+    if (!sel && data.length) sel = data[data.length - 1];
+    var allDates = scoped.map(function (t) { return t.date; }).sort();
+    var span = allDates.length ? (fmtMD(allDates[0]) + ' ~ ' + fmtMD(allDates[allDates.length - 1])) : '';
+    function barH(v) { return v > 0 ? Math.max(3, Math.round(v / max * 100)) : 0; }
+    function outTxt(v) { return (v < 0 ? '+' : '-') + num(Math.abs(v)) + '원'; }
+    function netCls(v) { return v > 0 ? 'pos' : (v < 0 ? 'neg' : ''); }
+
+    $('#chartCard').innerHTML =
+      '<h2 class="sec-title">월별 수입 vs 지출 <span class="sec-sub">거래일 기준</span></h2>' +
+      '<div class="legend"><span><i class="dot" style="background:var(--c-income)"></i>수입</span><span><i class="dot" style="background:var(--key)"></i>지출</span><span><i class="dot" style="background:var(--bar-mute)"></i>다른 달 지출</span></div>' +
+      '<div class="bars">' + data.map(function (d) {
+        return '<button type="button" class="bar-col' + (d.ym === ui.month ? ' on' : '') + '" data-action="pick-month" data-ym="' + d.ym + '" aria-label="' + ymLabel(d.ym) + ' 수입 ' + won(d.income) + ' 지출 ' + won(d.sum) + ' 이번 달 남은 돈 ' + won(d.net) + ' 전달 이월 ' + won(d.carryIn) + ' 이월 후 남은 돈 ' + won(d.carryOut) + '">' +
+          '<span class="bar-net ' + netCls(d.net) + '">' + shortSigned(d.net) + '</span>' +
+          '<span class="bar-track">' +
+            '<span class="bar-fill in' + (d.income > 0 ? '' : ' zero') + '" style="height:' + barH(d.income) + '%"></span>' +
+            '<span class="bar-fill out' + (d.sum > 0 ? '' : ' zero') + '" style="height:' + barH(d.sum) + '%"></span>' +
+          '</span>' +
+          '<span class="bar-lab">' + ymMonth(d.ym) + '월</span>' +
+        '</button>';
+      }).join('') + '</div>' +
+      (sel ?
+        '<p class="chart-sel">선택한 달 <b>' + ymLabel(sel.ym) + '</b> · ' + sel.n + '건</p>' +
+        '<div class="stat-grid">' +
+          '<div class="stat sm"><span class="stat-k">이월 후 남은 돈</span><span class="stat-v ' + netCls(sel.carryOut) + '">' + signedNum(sel.carryOut) + '원</span></div>' +
+          '<div class="stat sm"><span class="stat-k">전달 이월</span><span class="stat-v ' + netCls(sel.carryIn) + '">' + signedNum(sel.carryIn) + '원</span></div>' +
+          '<div class="stat sm"><span class="stat-k">이번 달 수입</span><span class="stat-v in">+' + num(sel.income) + '원</span></div>' +
+          '<div class="stat sm"><span class="stat-k">이번 달 지출</span><span class="stat-v">' + outTxt(sel.sum) + '</span></div>' +
+        '</div>' +
+        '<div class="carry-eq">' +
+          '<span>전달 이월 <b class="' + netCls(sel.carryIn) + '">' + signedNum(sel.carryIn) + '원</b></span>' +
+          '<span class="carry-eq-op">+</span>' +
+          '<span>이번 달 남은 돈 <b class="' + netCls(sel.net) + '">' + signedNum(sel.net) + '원</b></span>' +
+          '<span class="carry-eq-op">=</span>' +
+          '<span>이월 후 <b class="' + netCls(sel.carryOut) + '">' + signedNum(sel.carryOut) + '원</b></span>' +
+        '</div>' : '') +
+      '<p class="note" style="margin-top:8px">' + esc(span) + ' 내역 · ' + (inc ? '내 계좌 이동 포함(전달 이월은 0원부터)' : (ui.src === 'manual' ? '직접 추가만(전달 이월은 0원부터)' : '내 계좌 이동 제외 · 시작 금액 ' + signedNum(carryOpening()) + '원(현재 잔액 역산)')) + ' 기준 · 막대를 누르면 그 달이 골라져요</p>';
+
+    $('#monthTableCard').innerHTML =
+      '<h2 class="sec-title">월별 이월·수입·지출 <span class="sec-sub">한 달씩 탭해서 골라요</span></h2>' +
+      '<div class="mlist">' +
+        data.slice().reverse().map(function (d) {
+          var on = d.ym === ui.month;
+          return '<button type="button" class="mblock' + (on ? ' on' : '') + '" data-action="pick-month" data-ym="' + d.ym + '" aria-pressed="' + on + '">' +
+            '<span class="mb-head">' +
+              '<span class="mb-m">' + ymMonth(d.ym) + '월</span>' +
+              '<span class="mb-outk">이월 후 남은 돈</span>' +
+              '<span class="mb-out ' + netCls(d.carryOut) + '">' + signedNum(d.carryOut) + '원</span>' +
+            '</span>' +
+            '<span class="mb-grid">' +
+              '<span class="mb-cell"><i>전달 이월</i><b class="' + netCls(d.carryIn) + '">' + signedNum(d.carryIn) + '원</b></span>' +
+              '<span class="mb-cell"><i>이번 달 남은 돈</i><b class="' + netCls(d.net) + '">' + signedNum(d.net) + '원</b></span>' +
+              '<span class="mb-cell"><i>수입</i><b class="in">+' + num(d.income) + '원</b></span>' +
+              '<span class="mb-cell"><i>지출</i><b>' + outTxt(d.sum) + '</b></span>' +
+            '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>';
+
+    var map = new Map();
+    scoped.forEach(function (t) {
+      if (t.flow !== 'out') return;
+      if (spendOf(t, inc) === 0) return;
+      var key = String(t.merchant).replace(/\s+/g, ' ').trim();
+      var m = map.get(key);
+      if (!m) { m = { name: key, n: 0, sum: 0 }; map.set(key, m); }
+      m.n += 1; m.sum += Math.abs(t.amount);
+    });
+    var arr = Array.from(map.values());
+    arr.sort(function (a, b) {
+      if (ui.topSort === 'amount') return (b.sum - a.sum) || (b.n - a.n);
+      return (b.n - a.n) || (b.sum - a.sum);
+    });
+    var top = arr.slice(0, 5);
+
+    $('#topCard').innerHTML =
+      '<h2 class="sec-title">자주 간 가맹점 TOP 5</h2>' +
+      '<div class="seg">' +
+        '<button type="button" class="chip' + (ui.topSort === 'freq' ? ' active' : '') + '" data-action="top-sort" data-sort="freq">자주 간 순</button>' +
+        '<button type="button" class="chip' + (ui.topSort === 'amount' ? ' active' : '') + '" data-action="top-sort" data-sort="amount">많이 쓴 순</button>' +
+      '</div>' +
+      (top.length ? '<div class="top-list">' + top.map(function (m, i) {
+        return '<div class="top-row">' +
+          '<span class="rank">' + (i + 1) + '</span>' +
+          '<span class="top-name">' + esc(m.name) + '</span>' +
+          '<span class="top-meta"><span class="top-count">' + m.n + '회</span><span class="top-sum">' + won(m.sum) + '</span></span>' +
+        '</div>';
+      }).join('') + '</div>' : '<div class="empty"><p class="empty-title">가맹점 내역이 없어요</p></div>') +
+      '<p class="note" style="margin-top:6px">' + esc(span) + ' 지출 기준 · ' + (inc ? '내 계좌 이동 포함' : '내 계좌 이동 제외') + ' · 취소·환불 제외</p>';
+  }
+
+  /* ---------- render: tools ---------- */
+  function makeBackup() {
+    var overrides = {};
+    store.overrides.forEach(function (v, k) { overrides[k] = v; });
+    return {
+      app: 'shinhan-ledger',
+      version: 5,
+      exportedAt: new Date().toISOString(),
+      seedCount: SEED_SH.length + SEED_BANK.length + SEED_TOSS.length,
+      overrides: overrides,
+      deleted: Array.from(store.deleted),
+      custom: Array.from(store.custom.values()),
+      balances: { bank: store.balBank, toss: store.balToss }
+    };
+  }
+
+  function captureRestoreText() {
+    var el = document.getElementById('restoreInput');
+    if (el) ui.restoreText = el.value;
+  }
+
+  function renderTools() {
+    var code = JSON.stringify(makeBackup());
+    var allSpend = TX.reduce(function (s, t) { return s + spendOf(t, false); }, 0);
+    var allIncome = TX.reduce(function (s, t) { return s + incomeOf(t); }, 0);
+
+    var html = '<section class="card">' +
+      '<h2 class="sec-title">데이터 현황</h2>' +
+      '<div class="stat-grid three">' +
+        '<div class="stat"><span class="stat-k">신한은행</span><span class="stat-v">' + SEED_BANK.length + '건</span></div>' +
+        '<div class="stat"><span class="stat-k">토스뱅크</span><span class="stat-v">' + SEED_TOSS.length + '건</span></div>' +
+        '<div class="stat"><span class="stat-k">직접 추가</span><span class="stat-v">' + store.custom.size + '건</span></div>' +
+      '</div>' +
+      '<p class="note">삭제한 내역 ' + store.deleted.size + '건 · 전체 지출 합계 ' + won(allSpend) + ' (내 계좌 이동 제외) · 전체 수입 합계 ' + won(allIncome) + (seedRange() ? ' · 기간 ' + esc(seedRange()) : '') + '</p>' +
+      '<div class="stat-grid" style="margin-top:8px">' +
+        '<div class="stat"><span class="stat-k">카테고리 변경</span><span class="stat-v">' + store.overrides.size + '건</span></div>' +
+      '</div>' +
+    '</section>';
+
+    html += '<section class="card">' +
+      '<h2 class="sec-title">백업 <span class="sec-sub">JSON</span></h2>' +
+      '<p class="desc">내가 바꾼 것(카테고리·수입/내 계좌 이동/송금 분류 변경, 추가한 지출·수입, 삭제)을 JSON으로 저장하고 되돌릴 수 있어요.</p>' +
+      '<div class="btn-row">' +
+        '<a class="btn btn-key" id="exportLink" href="#" download="shinhan-ledger-backup.json">JSON 파일로 저장</a>' +
+        '<button type="button" class="btn btn-fill" data-action="copy-code">백업 코드 복사</button>' +
+      '</div>' +
+      '<textarea class="code" id="backupCode" rows="2" readonly aria-label="백업 코드">' + esc(code) + '</textarea>' +
+      '<h3 class="sub-title">백업 코드로 복구</h3>' +
+      '<textarea class="code" id="restoreInput" rows="3" placeholder="여기에 백업 코드를 붙여넣으세요" aria-label="복구할 백업 코드">' + esc(ui.restoreText) + '</textarea>' +
+      (ui.restoreError ? '<p class="err" style="margin-top:6px">' + esc(ui.restoreError) + '</p>' : '') +
+      (ui.pendingRestore ?
+        '<div class="restore-box">' +
+          '<p class="restore-title">이 백업으로 되돌릴까요?</p>' +
+          '<p class="restore-desc">분류 변경 ' + Object.keys(ui.pendingRestore.overrides).length + '건 · 추가한 지출·수입 ' + ui.pendingRestore.custom.length + '건 · 삭제 ' + ui.pendingRestore.deleted.length + '건<br>지금 이 미니앱에 저장된 변경 내용은 백업 내용으로 바뀌어요.</p>' +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn btn-key" data-action="apply-restore">복구 적용</button>' +
+            '<button type="button" class="btn btn-fill" data-action="cancel-restore">취소</button>' +
+          '</div>' +
+        '</div>'
+      : '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-fill" data-action="load-restore">불러오기</button></div>') +
+      '<h3 class="sub-title">처음 상태로</h3>' +
+      '<p class="desc" style="margin-bottom:8px">카테고리 변경·추가·삭제를 모두 지우고, 처음 수집한 내역 그대로 돌아가요.</p>' +
+      (ui.resetAsk ?
+        '<div class="restore-box"><p class="restore-title">정말 모두 지울까요?</p><div class="btn-row"><button type="button" class="btn btn-danger" data-action="do-reset">모두 지우기</button><button type="button" class="btn btn-fill" data-action="cancel-reset">취소</button></div></div>'
+      : '<div class="btn-row"><button type="button" class="btn btn-fill" data-action="ask-reset">처음 상태로 되돌리기</button></div>') +
+    '</section>';
+
+    if (STATEMENTS.length) {
+      html += '<section class="card">' +
+        '<h2 class="sec-title">신한카드 명세서 <span class="sec-sub">매월 10일 결제 기준</span></h2>' +
+        '<div class="stmt-list">' + STATEMENTS.map(function (s) {
+          return '<div class="stmt-row"><span class="stmt-month">' + s[0] + '</span><span class="stmt-amt">' + won(s[1]) + '</span><span class="stmt-n">' + s[2] + '건</span></div>';
+        }).join('') + '</div>' +
+        '<p class="note">이용대금명세서의 ‘N월 10일 결제금액’ 값이에요. 결제 주기 기준이라 거래일 기준 월별 지출(‘신한은행’에 합쳐진 체크카드 내역 포함)과는 기간이 달라 숫자가 다르게 보여요.</p>' +
+      '</section>';
+    }
+
+    html += '<section class="card">' +
+      '<h2 class="sec-title">안내</h2>' +
+      '<ul class="bullets">' + NOTES.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+    '</section>';
+
+    $('#toolsBody').innerHTML = html;
+
+    var link = $('#exportLink');
+    if (link) {
+      link.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(code);
+      link.download = 'shinhan-toss-ledger-backup-' + todayDot().replace(/\./g, '-') + '.json';
+    }
+  }
+
+  /* ---------- sheet ---------- */
+  function openSheet(id) { ui.sheetId = id; ui.confirmDel = false; renderSheet(); }
+  function closeSheet() { ui.sheetId = null; ui.confirmDel = false; renderSheet(); }
+
+  function renderSheet() {
+    var overlay = $('#overlay'), sheet = $('#sheet');
+    if (!overlay || !sheet) return;
+    if (!ui.sheetId) { overlay.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; return; }
+    if (ui.sheetId === '__bal__') {
+      overlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      var bt = balTotals();
+      sheet.innerHTML =
+        '<div class="sheet-head">' +
+          '<div><h2 class="sheet-merchant" id="sheetTitle">잔액 맞추기</h2></div>' +
+          '<button type="button" class="iconbtn" data-action="close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>' +
+        '</div>' +
+        '<p class="sheet-hint">통장 앱에 보이는 지금 잔액을 넣으면 이 금액으로 맞춰져요. 그다음부터 직접 추가·삭제한 내역이 바로 반영돼요.</p>' +
+        '<form class="sheet-sec" id="balForm" novalidate>' +
+          '<div class="field"><label for="balBank">신한은행</label><div class="input-wrap"><input class="input" id="balBank" type="text" inputmode="numeric" value="' + num(bt.bank) + '" autocomplete="off"><span class="input-unit">원</span></div></div>' +
+          '<div class="field"><label for="balToss">토스뱅크 모임통장</label><div class="input-wrap"><input class="input" id="balToss" type="text" inputmode="numeric" value="' + num(bt.toss) + '" autocomplete="off"><span class="input-unit">원</span></div></div>' +
+          '<p class="err" id="balErr" hidden></p>' +
+          '<div class="form-actions"><button type="button" class="btn btn-fill" data-action="close-sheet">취소</button><button type="submit" class="btn btn-key">저장</button></div>' +
+        '</form>' +
+        ((store.balBank !== null || store.balToss !== null) ? '<button type="button" class="text-btn" data-action="reset-bal">기본 잔액(' + won(BASE_BALANCE.bank + BASE_BALANCE.toss) + ')으로 되돌리기</button>' : '');
+      return;
+    }
+    var t = null;
+    for (var i = 0; i < TX.length; i++) { if (TX[i].id === ui.sheetId) { t = TX[i]; break; } }
+    if (!t) { ui.sheetId = null; overlay.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; return; }
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+
+    var isOverride = store.overrides.has(t.id) && (t.cat !== t.baseCat);
+    var meta = '';
+    if (t.src === 'bank') {
+      meta = '신한은행 ' + (t.ttype === '신한체' ? '체크카드(신한체)' : (t.ttype || '')) + (t.org ? ' · ' + t.org : '') + (t.memo ? ' · 메모 ' + t.memo : '');
+    } else if (t.src === 'manual') {
+      meta = '직접 추가 · ' + acctLabel(manualAcctOf(t), t.flow === 'in');
+    } else if (t.kind === 'toss-card') {
+      meta = '토스뱅크 체크카드결제' + (t.refund ? ' · 환불' : '');
+    } else if (t.kind === 'toss-bank') {
+      meta = '토스뱅크 ' + (t.ttype || '') + (t.org ? ' · ' + t.org : '') + (t.memo ? ' · 메모 ' + t.memo : '');
+    } else {
+      meta = '직접 추가 · 현금';
+    }
+
+    var tags = '';
+    if (t.salary && t.cat === 'income') tags += '<span class="tag tag-salary">월급</span>';
+    if (t.refund) tags += '<span class="tag tag-refund">' + (t.ttype === '신한체' ? '취소' : '환불') + '</span>';
+    if (t.transfer) tags += '<span class="tag tag-transfer">내 계좌 이동</span>';
+
+    var inflow = (t.flow === 'in' && !t.refund);
+    var outTransfer = (t.flow === 'out' && t.cat === 'transfer');
+    var pickable = t.refund || (t.flow === 'out' && !outTransfer);
+    var secHtml = '';
+    if (inflow) {
+      var flowCats = [
+        { id: 'income', name: '수입', color: 'var(--c-income)' },
+        { id: 'transfer', name: '내 계좌 이동', color: 'var(--c-transfer)' },
+        { id: 'remit', name: '송금·모임', color: 'var(--c-remit)' }
+      ];
+      var flowHint = t.cat === 'income'
+        ? (t.salary ? '월급·수입으로 잡힌 입금이에요. 이 달 수입 합계에 들어가요.' : '수입(입금·이자·캐시백) 거래예요. 이 달 수입 합계에 들어가요.')
+        : (t.cat === 'remit' ? '타인·모임 송금으로 들어온 입금이라 수입 합계에서 빠져요. ‘수입’을 누르면 수입으로 잡혀요.' : '내 계좌 이동이라 수입 합계에서 빠져요. ‘수입’을 누르면 수입으로 잡혀요.');
+      secHtml =
+        '<div class="sheet-sec">' +
+          '<p class="label-like">분류 <span class="quiet">누르면 바로 바뀌어요</span></p>' +
+          '<div class="chips" role="group" aria-label="수입·내 계좌 이동·송금 분류 선택">' +
+            flowCats.map(function (c) {
+              return '<button type="button" class="chip' + (c.id === t.cat ? ' active' : '') + '" data-action="choose-cat" data-cat="' + c.id + '"><span class="dot" style="background:' + c.color + '"></span>' + c.name + '</button>';
+            }).join('') +
+          '</div>' +
+          '<p class="sheet-hint">' + flowHint + '</p>' +
+          (isOverride ? '<button type="button" class="text-btn" data-action="reset-cat">' + (t.src === 'manual' ? '처음 분류로 되돌리기' : '자동 분류로 되돌리기') + '</button>' : '') +
+        '</div>';
+    } else if (pickable) {
+      secHtml =
+        '<div class="sheet-sec">' +
+          '<p class="label-like">카테고리 <span class="quiet">누르면 바로 바뀌어요</span></p>' +
+          '<div class="chips" role="group" aria-label="카테고리 선택">' +
+            PICK_CATS.map(function (c) {
+              return '<button type="button" class="chip' + (c.id === t.cat ? ' active' : '') + '" data-action="choose-cat" data-cat="' + c.id + '"><span class="dot" style="background:var(--c-' + c.id + ')"></span>' + c.name + '</button>';
+            }).join('') +
+          '</div>' +
+          (isOverride ? '<button type="button" class="text-btn" data-action="reset-cat">' + (t.src === 'manual' ? '처음 고른 카테고리로 되돌리기' : '자동 분류로 되돌리기') + '</button>' : '') +
+        '</div>';
+    } else {
+      secHtml = '<p class="sheet-hint">내 계좌 이동(신한 ↔ 토스 등 내 계좌끼리 옮긴 돈)이라 지출 합계에서 빠져요. 요약의 ‘내 계좌 이동 제외’를 끄면 지출 합계에 들어가요.</p>';
+    }
+
+    sheet.innerHTML =
+      '<div class="sheet-head">' +
+        '<div>' +
+          '<h2 class="sheet-merchant" id="sheetTitle">' + esc(t.merchant) + '</h2>' +
+          '<div class="sheet-line">' + badgeHtml(t) + '<span class="sheet-dt">' + esc(t.dt) + '</span></div>' +
+        '</div>' +
+        '<button type="button" class="iconbtn" data-action="close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>' +
+      '</div>' +
+      '<div class="sheet-amt' + (t.flow === 'in' ? ' tx-in' : '') + '">' + (t.flow === 'in' ? '+' : '-') + num(Math.abs(t.amount)) + '<span class="unit">원</span>' + tags + '</div>' +
+      '<p class="sheet-meta">' + esc(meta) + '</p>' +
+      secHtml +
+      '<div class="sheet-foot">' +
+        (ui.confirmDel ?
+          '<div class="confirm-row">' +
+            '<span class="confirm-text">이 내역을 삭제할까요?</span>' +
+            '<button type="button" class="btn btn-danger" data-action="do-delete">삭제</button>' +
+            '<button type="button" class="btn btn-fill" data-action="cancel-delete">취소</button>' +
+          '</div>'
+        : '<button type="button" class="btn btn-fill btn-block" data-action="ask-delete"><svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg>이 내역 삭제</button>') +
+      '</div>';
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast'); if (!el) return;
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2400);
+  }
+
+  /* ---------- actions ---------- */
+  function setTab(tab) {
+    if (!tab || tab === ui.tab) return;
+    ui.tab = tab; saveUi(); renderAll();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function stepMonth(delta) {
+    var ms = getMonths();
+    var i = ms.indexOf(ui.month);
+    var ni = i + delta;
+    if (ni < 0 || ni >= ms.length) return;
+    ui.month = ms[ni]; saveUi(); renderAll();
+  }
+  function gotoCat(cat) {
+    ui.tab = 'list'; ui.listAll = false; ui.catFilter = cat || 'all'; ui.query = '';
+    var q = $('#searchInput'); if (q) q.value = '';
+    saveUi(); renderAll();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function clearSearch() {
+    ui.query = '';
+    var q = $('#searchInput'); if (q) q.value = '';
+    renderAll();
+  }
+  function toggleAdd(force) {
+    ui.addOpen = typeof force === 'boolean' ? force : !ui.addOpen;
+    var err = $('#addErr'); if (err) err.hidden = true;
+    if (ui.addOpen) {
+      var fd = $('#fDate'); if (fd && !fd.value) fd.value = todayISO();
+      renderAddFormControls();
+      var form = $('#addForm');
+      if (form) { try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+      var m = $('#fMerchant'); if (m) setTimeout(function () { try { m.focus(); } catch (e) {} }, 80);
+    } else {
+      renderAddFormControls();
+    }
+  }
+  function submitAdd() {
+    var isIn = ui.addDir === 'in';
+    var dateEl = $('#fDate'), merEl = $('#fMerchant'), amtEl = $('#fAmount'), errEl = $('#addErr');
+    var dateVal = dateEl ? dateEl.value : '';
+    var merchant = merEl ? merEl.value.trim() : '';
+    var digits = amtEl ? amtEl.value.replace(/[^0-9]/g, '') : '';
+    var amount = parseInt(digits, 10);
+    function fail(msg) { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } }
+    if (!dateVal) { fail('날짜를 골라 주세요.'); return; }
+    if (!merchant) { fail(isIn ? '어디서 들어왔는지 적어 주세요.' : '어디에 썼는지 적어 주세요.'); if (merEl) merEl.focus(); return; }
+    if (!amount || amount <= 0) { fail('금액을 1원 이상 입력해 주세요.'); if (amtEl) amtEl.focus(); return; }
+    if (errEl) errEl.hidden = true;
+
+    var dt = dateVal.replace(/-/g, '.') + ' ' + nowHM();
+    var id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+    var acct = (ui.addPay === 'toss' || ui.addPay === 'cash') ? ui.addPay : 'bank';
+    var obj = isIn
+      ? { id: id, dt: dt, merchant: merchant, amount: amount, dir: 'in', cat: 'income', pay: acct === 'cash' ? 'cash' : 'bank', acct: acct, createdAt: new Date().toISOString() }
+      : { id: id, dt: dt, merchant: merchant, amount: amount, dir: 'out', cat: ui.addCat, pay: acct === 'cash' ? 'cash' : 'bank', acct: acct, createdAt: new Date().toISOString() };
+    try { localStorage.setItem(PREFIX + 'custom:' + id, JSON.stringify(obj)); } catch (e) {}
+
+    loadStore(); buildTx();
+    ui.month = dt.slice(0, 7);
+    if (ui.src !== 'all' && ui.src !== 'manual') ui.src = 'all';
+    normalizeMonth();
+    ui.listAll = false; ui.catFilter = 'all'; ui.query = '';
+    var q = $('#searchInput'); if (q) q.value = '';
+    ui.addOpen = false;
+    if (merEl) merEl.value = '';
+    if (amtEl) amtEl.value = '';
+    if (dateEl) dateEl.value = todayISO();
+    var payName = acctLabel(acct, isIn);
+    var bt = balTotals();
+    var balMsg = acct === 'cash' ? '' : (' · 잔액 ' + won(acct === 'toss' ? bt.toss : bt.bank));
+    ui.addCat = 'etc'; ui.addPay = 'bank';
+    saveUi(); renderAll();
+    toast(isIn ? ('수입을 추가했어요 · +' + won(amount) + balMsg) : (payName + ' 지출을 추가했어요 · ' + won(amount) + balMsg));
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  function chooseCat(catId) {
+    if (!ui.sheetId) return;
+    var t = null;
+    for (var i = 0; i < TX.length; i++) { if (TX[i].id === ui.sheetId) { t = TX[i]; break; } }
+    if (!t) return;
+    var inflow = (t.flow === 'in' && !t.refund);
+    var allowed = inflow ? (catId === 'income' || catId === 'transfer' || catId === 'remit') : !!PICK_MAP[catId];
+    if (!allowed) return;
+    try {
+      if (catId === t.baseCat) localStorage.removeItem(PREFIX + 'cat:' + t.id);
+      else localStorage.setItem(PREFIX + 'cat:' + t.id, catId);
+    } catch (e) {}
+    loadStore(); buildTx();
+    ui.sheetId = null; ui.confirmDel = false;
+    renderAll();
+    toast(catId === 'income' ? '수입으로 저장했어요' : (catId === 'transfer' ? '내 계좌 이동으로 저장했어요' : '카테고리 저장 · ' + catName(catId)));
+  }
+  function resetCat() {
+    if (!ui.sheetId) return;
+    try { localStorage.removeItem(PREFIX + 'cat:' + ui.sheetId); } catch (e) {}
+    loadStore(); buildTx();
+    renderAll();
+    toast('원래 분류로 되돌렸어요');
+  }
+  function doDelete() {
+    var t = null;
+    for (var i = 0; i < TX.length; i++) { if (TX[i].id === ui.sheetId) { t = TX[i]; break; } }
+    if (!t) return;
+    try {
+      localStorage.removeItem(PREFIX + 'cat:' + t.id);
+      if (t.src === 'manual') { localStorage.removeItem(PREFIX + 'custom:' + t.id); localStorage.removeItem(PREFIX + 'del:' + t.id); }
+      else localStorage.setItem(PREFIX + 'del:' + t.id, '1');
+    } catch (e) {}
+    ui.sheetId = null; ui.confirmDel = false;
+    loadStore(); buildTx(); normalizeMonth(); saveUi(); renderAll();
+    toast('내역을 삭제했어요');
+  }
+
+  /* ---------- 잔액 맞추기 ---------- */
+  function submitBalance() {
+    var bankEl = $('#balBank'), tossEl = $('#balToss'), errEl = $('#balErr');
+    function fail(msg) { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } }
+    var bankDigits = bankEl ? bankEl.value.replace(/[^0-9]/g, '') : '';
+    var tossDigits = tossEl ? tossEl.value.replace(/[^0-9]/g, '') : '';
+    if (bankDigits === '' || tossDigits === '') { fail('두 통장의 잔액을 모두 입력해 주세요.'); return; }
+    var bankVal = parseInt(bankDigits, 10), tossVal = parseInt(tossDigits, 10);
+    if (!isFinite(bankVal) || !isFinite(tossVal)) { fail('잔액을 숫자로 입력해 주세요.'); return; }
+    var adj = balAdjust();
+    try {
+      // 기준 잔액(앵커) = 입력한 지금 잔액 − 지금까지의 내역 반영액 → 표시 = 기준 + 내역 반영액
+      localStorage.setItem(PREFIX + 'bal:bank', String(bankVal - adj.bank));
+      localStorage.setItem(PREFIX + 'bal:toss', String(tossVal - adj.toss));
+    } catch (e) {}
+    ui.sheetId = null;
+    loadStore(); buildTx(); normalizeMonth(); saveUi(); renderAll();
+    toast('잔액을 맞췄어요 · 총 ' + won(bankVal + tossVal));
+  }
+  function resetBalance() {
+    try {
+      localStorage.removeItem(PREFIX + 'bal:bank');
+      localStorage.removeItem(PREFIX + 'bal:toss');
+    } catch (e) {}
+    ui.sheetId = null;
+    loadStore(); buildTx(); normalizeMonth(); saveUi(); renderAll();
+    toast('기본 잔액으로 되돌렸어요');
+  }
+
+  function selectBackupCode() {
+    var ta = $('#backupCode');
+    if (!ta) return;
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand && document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) toast('백업 코드를 복사했어요');
+    else toast('백업 코드를 길게 눌러 복사해 주세요');
+  }
+  function normalizeBackup(obj) {
+    if (!obj || typeof obj !== 'object' || obj.app !== 'shinhan-ledger') return null;
+    var overrides = {};
+    if (obj.overrides && typeof obj.overrides === 'object') {
+      Object.keys(obj.overrides).forEach(function (k) {
+        var v = obj.overrides[k];
+        if (PICK_MAP[v] || v === 'income' || v === 'transfer') overrides[k] = v;
+      });
+    }
+    var deleted = Array.isArray(obj.deleted) ? obj.deleted.filter(function (x) { return typeof x === 'string'; }) : [];
+    var custom = [];
+    if (Array.isArray(obj.custom)) {
+      obj.custom.forEach(function (o) {
+        if (o && typeof o.id === 'string' && typeof o.merchant === 'string' && typeof o.amount === 'number' && isFinite(o.amount) && o.amount > 0) {
+          var isIn = o.dir === 'in';
+          custom.push({
+            id: o.id, dt: typeof o.dt === 'string' ? o.dt : (typeof o.date === 'string' ? o.date + ' 00:00' : ''),
+            merchant: o.merchant, amount: Math.round(o.amount),
+            dir: isIn ? 'in' : 'out',
+            cat: isIn ? 'income' : (PICK_MAP[o.cat] ? o.cat : 'etc'),
+            pay: ((o.acct === 'toss' || o.acct === 'bank') ? 'bank' : (o.acct === 'cash' ? 'cash' : (o.pay === 'bank' ? 'bank' : 'cash'))),
+            acct: (o.acct === 'bank' || o.acct === 'toss' || o.acct === 'cash') ? o.acct : (o.pay === 'bank' ? 'bank' : 'cash')
+          });
+        }
+      });
+    }
+    var balances = { bank: null, toss: null };
+    if (obj.balances && typeof obj.balances === 'object') {
+      ['bank', 'toss'].forEach(function (k) {
+        var v = obj.balances[k];
+        if (typeof v === 'number' && isFinite(v)) balances[k] = Math.round(v);
+        else if (typeof v === 'string' && /^-?\d+$/.test(v.trim())) balances[k] = parseInt(v, 10);
+      });
+    }
+    return { overrides: overrides, deleted: deleted, custom: custom, balances: balances };
+  }
+  function loadRestore() {
+    var ta = $('#restoreInput');
+    var text = (ta ? ta.value : ui.restoreText || '').trim();
+    ui.restoreText = text;
+    if (!text) { ui.restoreError = '백업 코드를 붙여넣어 주세요.'; ui.pendingRestore = null; renderTools(); return; }
+    var obj;
+    try { obj = JSON.parse(text); } catch (e) { ui.restoreError = '백업 코드를 읽을 수 없어요. 코드가 잘리지 않았는지 확인해 주세요.'; ui.pendingRestore = null; renderTools(); return; }
+    var norm = normalizeBackup(obj);
+    if (!norm) { ui.restoreError = '신한·토스 가계부 백업 코드가 아니에요.'; ui.pendingRestore = null; renderTools(); return; }
+    ui.restoreError = ''; ui.pendingRestore = norm; renderTools();
+  }
+  function clearUserKeys() {
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(PREFIX) !== 0) continue;
+        var rest = k.slice(PREFIX.length);
+        if (rest.indexOf('seed_') === 0 || rest === 'meta') continue;
+        keys.push(k);
+      }
+      keys.forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+  }
+  function applyRestore() {
+    var b = ui.pendingRestore; if (!b) return;
+    try {
+      clearUserKeys();
+      Object.keys(b.overrides).forEach(function (id) { localStorage.setItem(PREFIX + 'cat:' + id, b.overrides[id]); });
+      b.deleted.forEach(function (id) { localStorage.setItem(PREFIX + 'del:' + id, '1'); });
+      b.custom.forEach(function (o) { localStorage.setItem(PREFIX + 'custom:' + o.id, JSON.stringify(o)); });
+      if (b.balances) {
+        if (b.balances.bank !== null) localStorage.setItem(PREFIX + 'bal:bank', String(b.balances.bank));
+        if (b.balances.toss !== null) localStorage.setItem(PREFIX + 'bal:toss', String(b.balances.toss));
+      }
+    } catch (e) {}
+    ui.pendingRestore = null; ui.restoreText = ''; ui.restoreError = '';
+    loadStore(); buildTx(); normalizeMonth(); saveUi(); renderAll();
+    toast('백업으로 복구했어요');
+  }
+  function doReset() {
+    clearUserKeys();
+    ui.resetAsk = false;
+    loadStore(); buildTx(); normalizeMonth(); saveUi(); renderAll();
+    toast('처음 상태로 되돌렸어요');
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!el) {
+      if (e.target && e.target.id === 'overlay') closeSheet();
+      return;
+    }
+    if (el.disabled) return;
+    var action = el.getAttribute('data-action');
+    switch (action) {
+      case 'tab': setTab(el.getAttribute('data-tab')); break;
+      case 'set-src':
+        ui.src = el.getAttribute('data-src');
+        if (ui.src === 'manual' && !store.custom.size) ui.src = 'all';
+        ui.catFilter = 'all'; normalizeMonth(); saveUi(); renderAll();
+        break;
+      case 'toggle-transfer': ui.includeTransfer = !ui.includeTransfer; saveUi(); renderAll(); break;
+      case 'toggle-carry':
+        ui.carry = !ui.carry;
+        try { localStorage.setItem(PREFIX + 'carry', ui.carry ? '1' : '0'); } catch (err) {}
+        renderAll();
+        break;
+      case 'prev-month': stepMonth(-1); break;
+      case 'next-month': stepMonth(1); break;
+      case 'goto-cat': gotoCat(el.getAttribute('data-cat')); break;
+      case 'filter-cat': ui.catFilter = el.getAttribute('data-cat'); renderAll(); break;
+      case 'toggle-all': ui.listAll = !ui.listAll; renderAll(); break;
+      case 'clear-search': clearSearch(); break;
+      case 'toggle-add': toggleAdd(); break;
+      case 'close-add': toggleAdd(false); break;
+      case 'pick-pay':
+        var pv = el.getAttribute('data-pay');
+        ui.addPay = (pv === 'toss' || pv === 'cash') ? pv : 'bank';
+        renderAddFormControls(); break;
+      case 'pick-dir':
+        ui.addDir = el.getAttribute('data-dir') === 'in' ? 'in' : 'out';
+        ui.addPay = 'bank';
+        var eEl = $('#addErr'); if (eEl) eEl.hidden = true;
+        renderAddFormControls();
+        break;
+      case 'pick-addcat': ui.addCat = el.getAttribute('data-cat'); renderAddFormControls(); break;
+      case 'open-tx': openSheet(el.getAttribute('data-id')); break;
+      case 'close-sheet': closeSheet(); break;
+      case 'choose-cat': chooseCat(el.getAttribute('data-cat')); break;
+      case 'reset-cat': resetCat(); break;
+      case 'ask-delete': ui.confirmDel = true; renderSheet(); break;
+      case 'cancel-delete': ui.confirmDel = false; renderSheet(); break;
+      case 'do-delete': doDelete(); break;
+      case 'open-bal': ui.sheetId = '__bal__'; renderSheet(); break;
+      case 'reset-bal': resetBalance(); break;
+      case 'pick-month': ui.month = el.getAttribute('data-ym'); saveUi(); renderAll(); break;
+      case 'top-sort': ui.topSort = el.getAttribute('data-sort') === 'amount' ? 'amount' : 'freq'; renderAll(); break;
+      case 'copy-code': selectBackupCode(); break;
+      case 'load-restore': loadRestore(); break;
+      case 'apply-restore': applyRestore(); break;
+      case 'cancel-restore': ui.pendingRestore = null; ui.restoreError = ''; renderTools(); break;
+      case 'ask-reset': ui.resetAsk = true; renderTools(); break;
+      case 'cancel-reset': ui.resetAsk = false; renderTools(); break;
+      case 'do-reset': doReset(); break;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (!e.target) return;
+    if (e.target.id === 'searchInput') { ui.query = e.target.value; renderList(); }
+    else if (e.target.id === 'fAmount' || e.target.id === 'balBank' || e.target.id === 'balToss') {
+      var digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 9);
+      e.target.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'addForm') { e.preventDefault(); submitAdd(); }
+    else if (e.target && e.target.id === 'balForm') { e.preventDefault(); submitBalance(); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && ui.sheetId) closeSheet();
+  });
+
+  /* ---------- init ---------- */
+  function seedRange() {
+    var mn = null, mx = null;
+    function add(dt) {
+      var d = String(dt).slice(0, 10);
+      if (!/^\d{4}\.\d{2}\.\d{2}$/.test(d)) return;
+      if (!mn || d < mn) mn = d;
+      if (!mx || d > mx) mx = d;
+    }
+    SEED_BANK.forEach(function (s) { add(s[0]); });
+    SEED_TOSS.forEach(function (s) { add(s[0]); });
+    if (!mn) return '';
+    return mn + ' ~ ' + fmtMD(mx);
+  }
+  function init() {
+    applyAndroidSeed();
+    loadSeedData();
+    try {
+      var tab = sessionStorage.getItem('sl:tab');
+      if (tab && ['home', 'list', 'month', 'tools'].indexOf(tab) !== -1) ui.tab = tab;
+      var m = sessionStorage.getItem('sl:month');
+      if (m) ui.month = m;
+      var src = sessionStorage.getItem('sl:src');
+      if (src === 'shinhan') src = 'bank';
+      if (src && ['all', 'bank', 'toss', 'manual'].indexOf(src) !== -1) ui.src = src;
+      var incl = sessionStorage.getItem('sl:incl');
+      if (incl === '1') ui.includeTransfer = true;
+      var carry = localStorage.getItem(PREFIX + 'carry');
+      if (carry === '0') ui.carry = false;
+    } catch (e) {}
+    loadStore(); buildTx(); normalizeMonth();
+    var tr = $('#topRange'); if (tr) tr.textContent = seedRange();
+    var fd = $('#fDate'); if (fd) fd.value = todayISO();
+    renderAll();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
