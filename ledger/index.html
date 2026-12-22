@@ -2136,6 +2136,11 @@
       toast(ok ? ('동기화 코드를 복사했어요 · 항목 ' + built.n + '개') : '코드 칸을 길게 눌러 복사해 주세요');
     }
     function fallback() {
+      // 클립보드 API를 못 쓰는 화면(앱 WebView 등)에서는 코드 칸이 있는 동기화 창을 열어 길게 눌러 복사하게 한다.
+      if (!document.getElementById('syncOutput')) {
+        ui.sheetId = '__sync__';
+        renderSheet();
+      }
       var ta = document.getElementById('syncOutput');
       var ok = false;
       if (ta) {
