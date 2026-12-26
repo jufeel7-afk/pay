@@ -1949,6 +1949,396 @@
     :root[data-theme="dark"][data-color="purple"] { --accent: #C3B0E6; --accent-2: #8F78C4; --accent-soft: #2C243B; --accent-ink: #241A3A; --tile-hero-bg: #2D2540; --tile-hero-bg-2: #251F35; --tile-hero-line: #463B62; --tile-hero-muted: #D5C8EC; }
     :root[data-theme="dark"][data-color="orange"] { --accent: #EDB877; --accent-2: #C08A44; --accent-soft: #3B2E18; --accent-ink: #2D1F07; --tile-hero-bg: #3A2C1A; --tile-hero-bg-2: #2F2416; --tile-hero-line: #57432A; --tile-hero-muted: #E8CBA0; }
 
+  
+    /* ═══════════════════════════════════════════════════════════
+       ✨ v3.15 — 나머지 탭(달력 · 기록 · 도구) 말랑 파스텔 벤토 통일
+       ═══════════════════════════════════════════════════════════ */
+    .wrap { padding-bottom: calc(144px + env(safe-area-inset-bottom)); }
+
+    /* ── 달력 탭 ─────────────────────────────────────────────── */
+    .cal-card .cal-title { letter-spacing: -0.02em; }
+    .cal-btn {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .cal-btn:active { background: var(--accent-soft); transform: scale(0.94); }
+    .cal-today-btn {
+      background: var(--accent-soft);
+      border: 1px solid var(--tile-hero-line);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .cal-today-btn:active { background: var(--accent); color: var(--accent-ink); transform: scale(0.95); }
+    .cal-grid { border-radius: 20px; border-color: var(--line); }
+    .cal-cell.selected::before { border-radius: 16px; border-width: 2px; }
+
+    /* 근무 배지 — 연장=세이지 · 야간=버터 · 특근(휴일)=라벤더 */
+    .cal-rib { border: 1px solid transparent; }
+    .cal-rib.overtime { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); color: var(--tile-sage-ink); }
+    .cal-rib.night { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); color: var(--tile-butter-ink); }
+    .cal-rib.holiday { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); color: var(--tile-lav-ink); }
+    .cal-amt { border: 1px solid transparent; }
+    .cal-amt.overtime { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); color: var(--tile-sage-ink); }
+    .cal-amt.night { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); color: var(--tile-butter-ink); }
+    .cal-amt.holiday { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); color: var(--tile-lav-ink); }
+    .cal-dot.ot { background: #7FC3A1; }
+    .cal-dot.night { background: #E0B85F; }
+    .cal-dot.holiday { background: #A994DB; }
+    .cal-rib.holname { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); color: var(--tile-lav-ink); }
+    .cal-legend { gap: 6px 8px; margin: 10px 2px 0; }
+    .cal-legend-item {
+      padding: 4px 9px 4px 7px;
+      border-radius: 999px;
+      background: var(--pl-bg-2);
+      border: 1px solid var(--pl-line);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--pl-muted);
+    }
+
+    /* 선택한 날짜 요약 카드 (24px 둥근 벤토) */
+    .cal-day-card {
+      margin-top: 10px;
+      padding: 13px 14px 12px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(160deg, var(--tile-hero-bg) 0%, var(--tile-hero-bg-2) 100%);
+      border: 1px solid var(--tile-hero-line);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+      color: var(--tile-hero-ink);
+    }
+    .cal-day-card[hidden] { display: none !important; }
+    .cal-dc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+    .cal-dc-date { font-size: 15px; font-weight: 800; letter-spacing: -0.015em; color: var(--tile-hero-ink); min-width: 0; }
+    .cal-dc-date small { font-size: 11.5px; font-weight: 700; color: var(--tile-hero-muted); margin-left: 4px; }
+    .cal-dc-total { font-size: 15px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+    .cal-dc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cal-dc-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; line-height: 1.2;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .cal-dc-chip.sage { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); color: var(--tile-sage-ink); }
+    .cal-dc-chip.butter { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); color: var(--tile-butter-ink); }
+    .cal-dc-chip.lav { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); color: var(--tile-lav-ink); }
+    .cal-dc-chip.blush { background: var(--tile-blush-bg); border-color: var(--tile-blush-line); color: var(--tile-blush-ink); }
+    .cal-dc-chip.none { background: var(--tile-pill-bg); border-color: var(--tile-hero-line); color: var(--tile-hero-muted); }
+    .cal-dc-foot { font-size: 11.5px; font-weight: 600; color: var(--tile-hero-muted); line-height: 1.45; word-break: keep-all; }
+    .cal-dc-foot b { color: var(--tile-hero-ink); font-weight: 800; }
+
+    .cal-rate-note {
+      border-radius: var(--radius-lg);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    /* ── 기록 탭 ─────────────────────────────────────────────── */
+    /* 연차 현황 — 복숭아/사쿠나 히어로 타일 */
+    .leave-card {
+      background: linear-gradient(160deg, var(--tile-hero-bg) 0%, var(--tile-hero-bg-2) 100%);
+      border-color: var(--tile-hero-line);
+      box-shadow: var(--shadow);
+    }
+    .leave-card .card-title { color: var(--tile-hero-ink); }
+    .leave-card .card-title small { color: var(--tile-hero-muted); }
+    .leave-card .hero-label { color: var(--tile-hero-muted); }
+    .leave-card .leave-rem { color: var(--accent); }
+    .leave-card .leave-meta { color: var(--tile-hero-muted); font-weight: 600; }
+    .leave-card #severanceSub {
+      background: var(--tile-pill-bg) !important;
+      color: var(--tile-hero-ink) !important;
+      border: 1px solid var(--tile-hero-line);
+      border-radius: 14px;
+      padding: 9px 12px;
+      line-height: 1.5;
+    }
+    .leave-card .leave-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .leave-card .leave-btn {
+      border-radius: 14px;
+      border: 1px solid var(--tile-hero-line);
+      background: var(--tile-pill-bg);
+      color: var(--tile-hero-ink);
+      font-weight: 800;
+      box-shadow: none;
+    }
+    .leave-card .leave-btn:active { background: var(--accent); color: var(--accent-ink); }
+    .leave-card .leave-btn#useFullBtn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .leave-card .leave-btn#useFullBtn:active { opacity: 0.9; }
+
+    /* 월별 급여 기록 보관함 — 벤토 요약 타일 */
+    .archive-card .card-title .btn-save-month { box-shadow: var(--shadow-sm); }
+    .archive-summary {
+      flex-direction: row !important;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 !important;
+      background: transparent !important;
+      border: 0 !important;
+      margin-bottom: 10px;
+    }
+    .archive-row {
+      flex: 1 1 calc(50% - 4px);
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 3px;
+      min-height: 64px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+    .archive-row > span { font-size: 11.5px; font-weight: 700; color: var(--ink-muted) !important; line-height: 1.3; flex: none; }
+    .archive-row > strong { font-size: 15px; font-weight: 800; white-space: normal; overflow-wrap: anywhere; text-align: left; color: var(--ink); }
+    .archive-row.divider { padding-top: 10px; border-top: 1px solid var(--line); }
+    .archive-row.accent { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); }
+    .archive-row.accent > span, .archive-row.accent > strong { color: var(--tile-butter-ink) !important; }
+    .archive-row.accent.divider { border-top: 1px solid var(--tile-butter-line); }
+    .archive-row.total {
+      flex: 1 1 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--tile-hero-bg);
+      border-color: var(--tile-hero-line);
+      padding: 11px 13px;
+    }
+    .archive-row.total.divider { border-top: 1px solid var(--tile-hero-line); }
+    .archive-row.total > span { font-size: 12.5px; color: var(--tile-hero-ink) !important; flex: 1 1 auto; }
+    .archive-row.total > strong { color: var(--tile-hero-ink); font-size: 15.5px; text-align: right; flex: 0 0 auto; }
+    .archive-row.total small { color: var(--tile-hero-muted); }
+
+    /* 실제 통장 입금액 대조 — 세이지 타일 */
+    .reconcile-box { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); border-radius: var(--radius-md); }
+    .reconcile-title { color: var(--tile-sage-ink); }
+    .reconcile-row input { background: var(--surface); border-color: var(--tile-sage-line); border-radius: 999px; padding: 8px 14px; font-weight: 700; }
+    .reconcile-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .reconcile-row .btn-save-month { background: var(--accent); color: var(--accent-ink); }
+    .archive-card #actualPayResult { color: var(--tile-sage-ink) !important; }
+
+    /* 월별 수입 막대 그래프 — 파스텔 */
+    .hist-chart { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-md); }
+    .hist-bar-fill { background: linear-gradient(180deg, var(--accent-2) 0%, var(--accent) 100%); }
+    .hist-bar-fill.cur { background: linear-gradient(180deg, #B9A6D8 0%, #7A62B5 100%); }
+    .hist-bar-val { color: var(--ink-muted); font-weight: 700; }
+
+    /* 월별 보관 카드 · 근무 기록 행 — 20px 둥근 벤토 행 + 파스텔 타입 칩 */
+    .log-list { gap: 8px; }
+    .log-item {
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      padding: 12px 14px;
+      gap: 12px;
+    }
+    .log-item .log-top { gap: 7px; }
+    .log-item .log-pay { color: var(--ink); }
+    .log-item .del-btn { border: 1px solid var(--tile-blush-line); }
+    .log-item .del-btn.arch-del {
+      min-width: 44px; min-height: 44px; padding: 0;
+      border-radius: 999px; font-size: 15px; line-height: 1;
+    }
+    .tag { padding: 4px 10px; font-size: 11px; font-weight: 800; }
+    .tag.overtime { background: var(--tile-sage-bg); color: var(--tile-sage-ink); box-shadow: inset 0 0 0 1px var(--tile-sage-line); }
+    .tag.night_overtime, .tag.night { background: var(--tile-butter-bg); color: var(--tile-butter-ink); box-shadow: inset 0 0 0 1px var(--tile-butter-line); }
+    .tag.holiday { background: var(--tile-lav-bg); color: var(--tile-lav-ink); box-shadow: inset 0 0 0 1px var(--tile-lav-line); }
+    .tag.early, .tag.late, .tag.absent { background: var(--tile-blush-bg); color: var(--tile-blush-ink); box-shadow: inset 0 0 0 1px var(--tile-blush-line); }
+    .tag.leave, .tag.half, .tag.paid_leave { background: var(--tile-hero-bg); color: var(--tile-hero-muted); box-shadow: inset 0 0 0 1px var(--tile-hero-line); }
+    .type-chip { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-muted); font-weight: 700; }
+
+    /* 근무 종류 선택 세그먼트 — 달력 배지와 같은 색 규칙 */
+    .seg button.active[data-type="overtime"] { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); color: var(--tile-sage-ink); }
+    .seg button.active[data-type="night_overtime"], .seg button.active[data-type="night"] { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); color: var(--tile-butter-ink); }
+    .seg button.active[data-type="holiday"] { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); color: var(--tile-lav-ink); }
+    .seg button.active[data-type="early"], .seg button.active[data-type="late"], .seg button.active[data-type="absent"] { background: var(--tile-blush-bg); border-color: var(--tile-blush-line); color: var(--tile-blush-ink); }
+
+    /* 예상 급여명세서 */
+    .payslip-table th { background: var(--surface-2); border-bottom: 0; padding-top: 9px; padding-bottom: 9px; }
+    .payslip-table tr.total-row td {
+      background: var(--tile-hero-bg);
+      border-bottom: 0;
+      border-top: 0;
+      padding-top: 11px;
+      padding-bottom: 11px;
+      color: var(--tile-hero-ink);
+    }
+    .payslip-table tr.total-row td:first-child { border-radius: 14px 0 0 14px; padding-left: 10px; }
+    .payslip-table tr.total-row td:last-child { border-radius: 0 14px 14px 0; padding-right: 10px; }
+
+    /* 인상 시뮬레이터 · 고정 급여 & 공제 기준 — 벤토 행 */
+    .raise-card .kv-list, .fixed-card .kv-list { gap: 8px; }
+    .raise-card .kv, .fixed-card .kv {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 11px 13px;
+      min-height: 48px;
+    }
+    .raise-card .kv-list .kv:last-child,
+    .fixed-card .kv-list .kv.total { background: var(--tile-hero-bg); border-color: var(--tile-hero-line); }
+    .raise-card .kv .k, .fixed-card .kv .k { color: var(--ink-muted); font-weight: 700; }
+    .raise-card .kv-list .kv:last-child .k,
+    .fixed-card .kv-list .kv.total .k { color: var(--tile-hero-ink); }
+    .fixed-card .check-row {
+      margin: 0 !important;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .fixed-card .tax-pills .tax-pill { background: var(--surface); border-color: var(--line); }
+    .fixed-card .tax-pills .tax-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .raise-card .tax-pill { background: var(--surface-2); }
+    .raise-card .tax-pill.active { background: var(--accent-soft); }
+    .fixed-card .footer-actions { border-top: 0; padding-top: 4px; margin-top: 6px; }
+
+    /* ── 도구 탭 ─────────────────────────────────────────────── */
+    /* 급여 · 통상시급 설정 — 파스텔 벤토 필드 타일 */
+    #salarySettingsCard .salary-fields { gap: 10px; }
+    #salarySettingsCard .salary-fields .field {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px 12px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+1) { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+2) { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+3) { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+4) { background: var(--tile-blush-bg); border-color: var(--tile-blush-line); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+1) label { color: var(--tile-sage-ink); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+2) label { color: var(--tile-butter-ink); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+3) label { color: var(--tile-lav-ink); }
+    #salarySettingsCard .salary-fields .field:nth-child(4n+4) label { color: var(--tile-blush-ink); }
+    #salarySettingsCard .salary-fields .field label { margin: 0; font-size: 11.5px; font-weight: 800; }
+    #salarySettingsCard .salary-fields .field input {
+      background: var(--surface);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-weight: 800;
+      box-shadow: var(--shadow-sm);
+    }
+    #salarySettingsCard .salary-fields .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .salary-rate-row .salary-rate-preview { font-weight: 600; }
+    .salary-dec-block .salary-sub-label { font-weight: 800; color: var(--ink); }
+    .salary-display-preview { background: var(--tile-hero-bg); border: 1px solid var(--tile-hero-line); border-radius: 12px; padding: 7px 11px; display: inline-block; }
+    .salary-minwage-box { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); border-radius: var(--radius-md); }
+    .salary-minwage-head { color: var(--tile-butter-ink); }
+    .salary-minwage-head strong { color: var(--tile-butter-ink); }
+    .salary-minwage-box .salary-mw-pills .tax-pill { background: var(--tile-pill-bg); border-color: var(--tile-butter-line); color: var(--tile-butter-ink); }
+    .salary-minwage-box .salary-mw-pills .tax-pill.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .salary-actions { border-top: 1px solid var(--line); }
+
+    /* 출퇴근 시간 설정 — 벤토 필드 타일 */
+    .settings-shift > div { gap: 10px !important; }
+    .settings-shift > div > div {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px 12px 11px;
+      min-width: 0;
+    }
+    .settings-shift > div > div label { margin-bottom: 0 !important; font-size: 11.5px !important; font-weight: 800 !important; color: var(--ink-muted) !important; }
+    #shiftStartInput, #shiftEndInput {
+      width: 100%;
+      border: 0 !important;
+      background: transparent !important;
+      padding: 4px 0 0 !important;
+      border-radius: 0 !important;
+      font-size: 15px !important;
+      font-weight: 800;
+      color: var(--ink) !important;
+      outline: none;
+    }
+
+    /* 컬러 테마 & 배지 설정 */
+    #colorThemePills { gap: 8px; }
+    #colorThemePills .tax-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-2);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    #colorThemePills .tax-pill::before {
+      content: "";
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex: none;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+    }
+    #colorThemePills .tax-pill[data-ctheme="green"]::before { background: #E0876B; }
+    #colorThemePills .tax-pill[data-ctheme="navy"]::before { background: #35689A; }
+    #colorThemePills .tax-pill[data-ctheme="purple"]::before { background: #65508F; }
+    #colorThemePills .tax-pill[data-ctheme="orange"]::before { background: #D98A2B; }
+    #colorThemePills .tax-pill[data-ctheme="oled"]::before { background: #1B1714; }
+    #colorThemePills .tax-pill[data-ctheme="sakuna"]::before { background: linear-gradient(135deg, #F9A8D4 0%, #DB2777 100%); }
+    #colorThemePills .tax-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 800; }
+
+    .badge-switch {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .badge-switch:active { background: var(--accent-soft); }
+    .badge-switch span { font-size: 13px; font-weight: 700; color: var(--ink); min-width: 0; }
+    .badge-switch input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+
+    /* 기록 백업 & 복구 — 파스텔 벤토 버튼 타일 */
+    .settings-backup .btn-save-month {
+      border-radius: 16px;
+      border: 1px solid transparent;
+      min-height: 52px;
+      font-weight: 800;
+    }
+    .settings-backup #exportBackupBtn { background: var(--tile-sage-bg); color: var(--tile-sage-ink); border-color: var(--tile-sage-line); }
+    .settings-backup label.btn-save-month {
+      background: var(--tile-butter-bg);
+      color: var(--tile-butter-ink);
+      border-color: var(--tile-butter-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .settings-backup #copyBackupBtn { background: var(--tile-lav-bg); color: var(--tile-lav-ink); border-color: var(--tile-lav-line); }
+    .settings-backup #openRestoreBtn { background: var(--tile-blush-bg); color: var(--tile-blush-ink); border-color: var(--tile-blush-line); }
+    .settings-backup #applyBackupCodeBtn { background: var(--accent); color: var(--accent-ink); border-radius: 16px; }
+    .settings-backup #backupCodeInput { border-radius: 16px !important; border-color: var(--line) !important; background: var(--surface-2) !important; }
+
+    /* 패치노트 — 둥근 벤토 카드, 최신 항목 강조 */
+    .settings-patch > div { gap: 8px !important; }
+    .patch-item {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .patch-item:first-child {
+      background: linear-gradient(160deg, var(--tile-hero-bg) 0%, var(--tile-hero-bg-2) 100%);
+      border-color: var(--tile-hero-line);
+    }
+    .patch-item strong { color: var(--ink); }
+
   </style>
 </head>
 <body>
@@ -2257,13 +2647,14 @@
         <span class="cal-legend-item"><i class="cal-dot night"></i>야간</span>
         <span class="cal-legend-item"><i class="cal-dot holiday"></i>휴일·연차</span>
       </div>
+      <div class="cal-day-card" id="calDayCard" hidden></div>
       <div class="cal-rate-note mono" id="calRateNote"></div>
     </section>
     </div>
 
     <div class="tab-panel stack span-2" data-panel="more">
     <!-- Annual Leave Tracker -->
-    <section class="card span-2">
+    <section class="card span-2 leave-card">
       <h2 class="card-title">
         내 연차 현황
         <small>2026.06.16 입사 · 매달 16일 만근 시 +1일</small>
@@ -2287,7 +2678,7 @@
     </section>
 
     <!-- Monthly Archive -->
-    <section class="card span-2">
+    <section class="card span-2 archive-card">
       <h2 class="card-title">
         월별 급여 기록 보관함
         <button type="button" class="btn-save-month" id="saveMonthBtn">이번 달 저장</button>
@@ -2324,7 +2715,7 @@
     </section>
 
     <!-- Payslip Sheet -->
-    <section class="card">
+    <section class="card payslip-card">
       <h2 class="card-title">
         📄 예상 급여명세서
         <small id="payslipMonth">2026년 12월분</small>
@@ -2338,7 +2729,7 @@
     </section>
 
     <!-- Raise Simulator -->
-    <section class="card">
+    <section class="card raise-card">
       <h2 class="card-title">
         내년 급여 인상 시뮬레이터
         <small>기본급·고정수당 기준</small>
@@ -2358,7 +2749,7 @@
     </section>
 
     <!-- Fixed Salary & Settings -->
-    <section class="card span-2">
+    <section class="card span-2 fixed-card">
       <h2 class="card-title">
         고정 급여 &amp; 공제 기준
         <small>급여명세서 기준</small>
@@ -2470,7 +2861,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card settings-shift">
         <h2 class="card-title">⏰ 출퇴근 시간 설정 <small>상단 실시간 카운터 기준</small></h2>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div>
@@ -2484,7 +2875,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card settings-theme">
         <h2 class="card-title">🎨 컬러 테마 &amp; 배지 설정</h2>
         <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-weight:600;">강조 색상 / OLED 테마</div>
         <div class="tax-pills" id="colorThemePills" style="margin-bottom:14px;">
@@ -2496,13 +2887,13 @@
         </div>
         <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-weight:600;">상단 배지 표시</div>
         <div style="display:grid; gap:8px; font-size:13px;">
-          <label style="display:flex; justify-content:space-between; align-items:center;"><span>⏱️ 오늘 번 돈 카운터</span><input type="checkbox" id="swLiveBadge" checked /></label>
-          <label style="display:flex; justify-content:space-between; align-items:center;"><span>🏅 레벨업 배지</span><input type="checkbox" id="swLevelBadge" checked /></label>
-          <label style="display:flex; justify-content:space-between; align-items:center;"><span>📊 지난달 대비 증감</span><input type="checkbox" id="swMomBadge" checked /></label>
+          <label class="badge-switch"><span>⏱️ 오늘 번 돈 카운터</span><input type="checkbox" id="swLiveBadge" checked /></label>
+          <label class="badge-switch"><span>🏅 레벨업 배지</span><input type="checkbox" id="swLevelBadge" checked /></label>
+          <label class="badge-switch"><span>📊 지난달 대비 증감</span><input type="checkbox" id="swMomBadge" checked /></label>
         </div>
       </section>
 
-      <section class="card">
+      <section class="card settings-backup">
         <h2 class="card-title">💾 기록 백업 &amp; 복구</h2>
         <div style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;">폰을 바꾸거나 초기화해도 내 근무·보관함·연차·설정 기록을 파일이나 코드로 저장하고 불러올 수 있어요.</div>
         <div style="display:flex; gap:8px;">
@@ -2524,94 +2915,101 @@
         <div id="backupStatus" class="mono" style="font-size:12px; color:var(--accent); margin-top:8px;"></div>
       </section>
 
-      <section class="card">
+      <section class="card settings-patch">
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
+            <strong style="color:var(--ink);">v3.15 (2026-12-27)</strong><br/>
+            • 🍑 달력·기록·도구 탭까지 말랑 파스텔 벤토 통일 — 달력 근무 배지(연장=세이지·야간=버터·특근=라벤더), 선택한 날짜 요약 카드
+            • 📅 달력 내비 버튼(‹ › 원형 44px · 오늘 알약)과 24px 둥근 달력 카드 정리
+            • 🧾 기록 탭 — 연차 현황 히어로 타일, 보관함 요약 2단 벤토 타일, 입금 대조·그래프 파스텔 정리
+            • 🧰 도구 탭 — 급여 설정 필드 파스텔 타일, 테마 색 점, 백업 타일 버튼, 패치노트 카드 정리
+          </div>
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.14 (2026-12-27)</strong><br/>
             • 🍑 히어로 다이어트 — 실수령액·지난달 대비 중심으로 정리, 통상시급·오늘 번 돈·레벨 배지는 하단 조용한 메타 줄로
             • 👆 2×2 벤토 타일 탭 이동 — 연장·특근/야간근로는 해당 근무 선택 후 입력 폼으로, 기본급·고정급은 급여 설정으로, 세금 및 공제는 공제 상세 카드 토글
             • 📐 하단 여백·간격 미세 조정 — 급여일 디데이 카드가 플로팅 탭 바에 가리지 않도록 정리
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.13 (2026-12-27)</strong><br/>
             • 🍑 말랑 파스텔 벤토 UI 개편 — 파스텔 벤토 타일(연장·야간·기본급·세금)·급여일 디데이 카드, 둥근 타일 카드, 플로팅 알약 하단 탭 바
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.12 (2026-12-21)</strong><br/>
             • 💾 백업 파일 저장(data URL) 개선, 백업 코드 복사·붙여넣기 복구 추가 및 복구 오류 수정
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.11 (2026-12-21)</strong><br/>
             • 💰 급여 · 통상시급 설정에 상여금·성과금 입력칸 추가
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.10 (2026-12-21)</strong><br/>
             • 💰 도구 탭에서 기본급·고정수당·만근수당·통상시급 직접 수정 및 자동 계산 지원<br/>
             • 🔢 통상시급 표시 소수점 자리 선택 추가 (0/2/4/6자리)<br/>
             • 📉 연도별 최저시급(2025~2027년 고시 반영) 표시 추가 — 달력 연도에 맞춰 자동 전환
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.9 (2026-12-21)</strong><br/>
             • 📱 월별 급여 기록 보관함 모바일 가로 넘침·드래그 현상 수정
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.8 (2026-12-21)</strong><br/>
             • 🏠 실수령액 요약 카드를 홈 탭 전용으로 이동, 달력·기록·도구 상단 여백 정리 및 달력 셀 확대
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.7 (2026-12-21)</strong><br/>
             • 🧭 상단 탭을 하단 고정 내비게이션 바(홈 · 달력 · 기록 · 도구)로 개편 및 아이콘 적용
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.6 (2026-12-21)</strong><br/>
             • 📅 달력 하단 오른쪽 연장 비용(1.5배)·야간 가산 비용(0.5배) 분리 표시, 그 아래 총합계 줄 추가
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.5 (2026-12-21)</strong><br/>
             • 📅 달력 하단 좌우 2단 분리 — 왼쪽에 총 연장·시급, 오른쪽에 이번 달 연장·야간 유형별 금액 표시
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.4 (2026-12-21)</strong><br/>
             • 📅 일일 근무 달력 하단 일당 표기 제거, 월 총 연장시간·연장금액 합계와 시급·연장·야간연장 시급 표시
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.3 (2026-12-21)</strong><br/>
             • 📅 일일 근무 달력 하단에 월 총 연장시간·시급·연장시급 표시 추가
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.2 (2026-12-18)</strong><br/>
             • ⏰ 설정 탭에서 상단 실시간 출퇴근 시간 직접 수정 가능 (배지 누르면 바로 이동!)
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v3.0 (2026-12-18)</strong><br/>
             • 💰 입사 후 지금까지 누적 총 수령액 카운터(저장 + 이번 달 예상) 추가!
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v2.9 (2026-12-18)</strong><br/>
             • 설정 탭에 컬러 테마(그린·네이비·퍼플·오렌지·올블랙) 추가<br/>
             • 상단 배지(오늘 번 돈·레벨·지난달 대비) 켜기/끄기 스위치<br/>
             • 근무·보관함 기록 JSON 백업 &amp; 복구 기능 추가
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v2.8 (2026-12-18)</strong><br/>
             • 2027년 4대보험 요율 개정 자동 반영 (105번)<br/>
             • 1년 미만 월차 소멸 예정일 D-day 알림 (143번)<br/>
             • 주간 연장 1시간마다 게이지 무지개색 변화 (173번)<br/>
             • 설정 탭 &amp; 패치노트 신설
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v2.7 (2026-12-18)</strong><br/>
             • 통상시급 12,712.344498원 정확 반영 &amp; 7~11월 급여·세금 보관함 등록<br/>
             • 실제 입금액 대조, 지난달 대비 증감, 유급휴가, Lv.1~5 레벨업<br/>
             • 입력값 임시 저장, 연간 비교 표, 계산 공식(?), 수치 애니메이션
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v2.6 (2026-12-18)</strong><br/>
             • 실시간 오늘 번 돈 카운터 (11:00~22:00)<br/>
             • 자주 쓰는 근무 원터치 버튼 5종 &amp; 카드 접기/펼치기
           </div>
-          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+          <div class="patch-item">
             <strong style="color:var(--ink);">v2.5 (2026-12-17)</strong><br/>
             • 연차·반차·지각·결근·조퇴, 출퇴근 자동 계산, 당겨서 새로고침, 다크모드
           </div>
@@ -3644,7 +4042,7 @@
         items.forEach(it => descParts.push(`${typeLabel(it.type)} ${it.hours}시간`));
 
         dayMeta[day] = {
-          day, ds, dow, holName, isWeekday, base, extra, total, lane1, lane2, amt,
+          day, ds, dow, holName, isWeekday, base, extra, total, lane1, lane2, amt, agg, items,
           today: ds === todayStr,
           selected: ds === selectedDate,
           hasPay: !!info,
@@ -3718,6 +4116,44 @@
         gridHtml += `<div class="cal-week">${weekHtml}</div>`;
       }
       document.getElementById("calGrid").innerHTML = gridHtml;
+
+      // v3.15 — 선택한 날짜 요약 카드 (24px 둥근 벤토)
+      const calDayCardEl = document.getElementById("calDayCard");
+      if (calDayCardEl) {
+        const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(selectedDate || "");
+        const sameMonth = dm && Number(dm[1]) === calYear && Number(dm[2]) === calMonth;
+        const selDay = sameMonth ? dayMeta[Number(dm[3])] : null;
+        if (!selDay) {
+          calDayCardEl.hidden = true;
+          calDayCardEl.innerHTML = "";
+        } else {
+          calDayCardEl.hidden = false;
+          const dowNames = ["일", "월", "화", "수", "목", "금", "토"];
+          const hrsTxt = (v) => (Math.round((Number(v) || 0) * 10) / 10) + "h";
+          const dcChips = [];
+          if (selDay.agg.overtime > 0) dcChips.push('<span class="cal-dc-chip sage">연장 ' + hrsTxt(selDay.agg.overtime) + '</span>');
+          if (selDay.agg.night > 0) dcChips.push('<span class="cal-dc-chip butter">야간 ' + hrsTxt(selDay.agg.night) + '</span>');
+          if (selDay.agg.holiday > 0) dcChips.push('<span class="cal-dc-chip lav">특근 ' + hrsTxt(selDay.agg.holiday) + '</span>');
+          if (selDay.agg.leave > 0) dcChips.push('<span class="cal-dc-chip blush">연차</span>');
+          else if (selDay.agg.half > 0) dcChips.push('<span class="cal-dc-chip blush">반차</span>');
+          else if (selDay.agg.paid_leave > 0) dcChips.push('<span class="cal-dc-chip blush">유급휴가</span>');
+          if (selDay.agg.absent > 0) dcChips.push('<span class="cal-dc-chip blush">결근 ' + hrsTxt(selDay.agg.absent) + '</span>');
+          if (selDay.agg.early > 0) dcChips.push('<span class="cal-dc-chip blush">조퇴 ' + hrsTxt(selDay.agg.early) + '</span>');
+          if (selDay.agg.late > 0) dcChips.push('<span class="cal-dc-chip blush">지각 ' + hrsTxt(selDay.agg.late) + '</span>');
+          if (!dcChips.length) dcChips.push('<span class="cal-dc-chip none">추가 기록 없음</span>');
+          const dcFoot = [];
+          if (selDay.base > 0) dcFoot.push('기본 <b>' + fmt(selDay.base) + '</b>');
+          if (selDay.extra !== 0) dcFoot.push('추가 <b>' + (selDay.extra > 0 ? '+' : '') + fmt(selDay.extra) + '</b>');
+          dcFoot.push('합계 <b>' + fmt(selDay.total) + '</b>');
+          calDayCardEl.innerHTML =
+            '<div class="cal-dc-head">' +
+              '<span class="cal-dc-date">' + calMonth + '월 ' + selDay.day + '일 <small>' + dowNames[selDay.dow] + '요일' + (selDay.today ? ' · 오늘' : '') + '</small></span>' +
+              '<span class="cal-dc-total mono">' + fmt(selDay.total) + '</span>' +
+            '</div>' +
+            '<div class="cal-dc-chips">' + dcChips.join('') + '</div>' +
+            '<div class="cal-dc-foot">' + dcFoot.join(' · ') + ' · 날짜를 누르면 이 날 기록 입력으로 이동</div>';
+        }
+      }
     }
 
     document.getElementById("calPrev").addEventListener("click", () => {
