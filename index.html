@@ -319,7 +319,7 @@
       max-width: 820px;
       min-width: 0;
       margin: 0 auto;
-      padding: 16px 14px calc(108px + env(safe-area-inset-bottom));
+      padding: 16px 14px calc(128px + env(safe-area-inset-bottom));
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 14px;
@@ -349,7 +349,7 @@
 
     @media (min-width: 720px) {
       .wrap {
-        padding: 24px 20px calc(112px + env(safe-area-inset-bottom));
+        padding: 24px 20px calc(128px + env(safe-area-inset-bottom));
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
         gap: 16px;
@@ -364,7 +364,13 @@
     /* Page heading */
     .page-head {
       padding: 6px 6px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
     }
+    .page-head-text { min-width: 0; }
+    .page-tools { flex: none; display: flex; align-items: center; gap: 6px; padding-top: 2px; }
     .page-title {
       margin: 0;
       display: flex;
@@ -391,7 +397,7 @@
       background: linear-gradient(160deg, var(--tile-hero-bg-2) 0%, var(--tile-hero-bg) 100%);
       border: 1px solid var(--tile-hero-line);
       border-radius: 26px;
-      padding: 18px 16px 16px;
+      padding: 14px 16px 14px;
       box-shadow: var(--shadow);
     }
     .hero::before {
@@ -406,14 +412,6 @@
       pointer-events: none;
     }
     .hero > * { position: relative; z-index: 1; }
-    .hero-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -494,22 +492,58 @@
       pointer-events: none;
       user-select: none;
     }
-    .hero-badges {
+    .hero-mom-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .hero-mom-row #momDiffBadge {
+      border-radius: 999px !important;
+      padding: 7px 13px !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      line-height: 1.35;
+    }
+    /* 보조 배지(통상시급 · 오늘 번 돈 · 레벨)는 히어로 하단의 조용한 메타 줄에 모아 둔다 */
+    .hero-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
       margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--tile-hero-line);
     }
-    .hero-badges > div {
+    .hero-meta > .badge {
+      min-height: 28px;
+      padding: 0 9px;
+      font-size: 10.5px;
+      gap: 4px;
+      box-shadow: none;
+      background: var(--tile-soft);
+    }
+    .hero-meta > #liveDayBadge,
+    .hero-meta > #levelBadge {
+      background: var(--tile-soft) !important;
+      color: var(--tile-hero-muted) !important;
+      padding: 4px 9px !important;
       border-radius: 999px !important;
-      padding: 6px 12px !important;
-      font-size: 11.5px !important;
-      font-weight: 700;
-      line-height: 1.3;
+      font-size: 10.5px !important;
+      font-weight: 700 !important;
+      line-height: 1.35 !important;
+      border: 1px solid var(--tile-hero-line);
+    }
+    .hero-meta > #baseRateBadge,
+    .hero-meta > #liveDayBadge { position: relative; }
+    .hero-meta > #baseRateBadge::after,
+    .hero-meta > #liveDayBadge::after {
+      content: "";
+      position: absolute;
+      inset: -8px -2px;
     }
     .hero-sub {
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 12px;
       border: 1px solid var(--tile-hero-line);
       border-radius: var(--radius-md);
@@ -521,7 +555,7 @@
     .sub-item { min-width: 0; }
     .sub-k { font-size: 11px; font-weight: 600; color: var(--tile-hero-muted); }
     .sub-v { font-size: 14px; font-weight: 800; margin-top: 2px; color: var(--tile-hero-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ratio-wrap { margin-top: 14px; }
+    .ratio-wrap { margin-top: 10px; }
     .ratio-bar {
       display: flex;
       height: 10px;
@@ -544,36 +578,46 @@
     .bento-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
     }
     .bento-tile {
       position: relative;
       display: flex;
       flex-direction: column;
+      align-items: stretch;
       gap: 2px;
+      width: 100%;
       min-width: 0;
-      min-height: 124px;
-      padding: 13px 14px 13px;
+      min-height: 112px;
+      padding: 11px 13px 11px;
       border-radius: 22px;
       border: 1px solid transparent;
       box-shadow: var(--shadow-sm);
       color: var(--ink);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
+    .bento-tile:active { transform: scale(0.97); box-shadow: none; }
+    .bento-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .bento-tile.sage { background: var(--tile-sage-bg); border-color: var(--tile-sage-line); --tile-ink: var(--tile-sage-ink); }
     .bento-tile.butter { background: var(--tile-butter-bg); border-color: var(--tile-butter-line); --tile-ink: var(--tile-butter-ink); }
     .bento-tile.lavender { background: var(--tile-lav-bg); border-color: var(--tile-lav-line); --tile-ink: var(--tile-lav-ink); }
     .bento-tile.blush { background: var(--tile-blush-bg); border-color: var(--tile-blush-line); --tile-ink: var(--tile-blush-ink); }
     .bento-ico {
-      width: 34px;
-      height: 34px;
-      border-radius: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
       display: grid;
       place-items: center;
       background: var(--tile-pill-bg);
       color: var(--tile-ink);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
-    .bento-ico svg { width: 19px; height: 19px; display: block; }
+    .bento-ico svg { width: 17px; height: 17px; display: block; }
     .bento-label {
       font-size: 12.5px;
       font-weight: 700;
@@ -593,10 +637,10 @@
     .bento-value.big { font-size: 17px; }
     .bento-pill {
       align-self: flex-start;
-      margin-top: 7px;
+      margin-top: 5px;
       display: inline-flex;
       align-items: center;
-      min-height: 24px;
+      min-height: 22px;
       padding: 0 10px;
       border-radius: 999px;
       background: var(--tile-pill-bg);
@@ -613,7 +657,7 @@
       justify-content: space-between;
       gap: 12px;
       min-width: 0;
-      padding: 14px 16px;
+      padding: 11px 16px;
       border-radius: 22px;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -652,6 +696,57 @@
       color: var(--accent);
     }
     .bento-payday-ico svg { width: 22px; height: 22px; display: block; }
+
+    /* ── 공제 상세(세금 및 공제 타일 토글) ──────────────────── */
+    .deduct-detail {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 16px 14px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+    }
+    .deduct-detail[hidden] { display: none !important; }
+    .dd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dd-title { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+    .dd-close {
+      width: 44px;
+      height: 44px;
+      margin: -10px -12px -10px 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 15px;
+      cursor: pointer;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+    }
+    .dd-close:active { transform: scale(0.94); }
+    .dd-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .dd-row strong { color: var(--ink); font-weight: 800; font-size: 13px; }
+    .dd-row.total { border-top: 1px dashed var(--line-strong); margin-top: 4px; padding-top: 8px; color: var(--ink); }
+    .dd-row.total strong { color: var(--warn); }
+    .dd-row.net strong { color: var(--accent); }
+    .dd-note { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: var(--ink-muted); }
+    .jump-flash { animation: jumpFlash 1.1s ease; }
+    @keyframes jumpFlash {
+      0% { box-shadow: 0 0 0 0 rgba(169, 78, 51, 0.35); }
+      100% { box-shadow: 0 0 0 10px rgba(169, 78, 51, 0); }
+    }
+    #addWorkCard, #salarySettingsCard, #deductDetail { scroll-margin-top: 12px; }
 
     .hist-chart {
       display: flex;
@@ -1882,17 +1977,24 @@
     <div class="tab-panel active grid-2 span-2" data-panel="log">
     <!-- Page Heading -->
     <header class="page-head span-2">
-      <h1 class="page-title">이번 달 예상 급여 <span class="page-emoji" aria-hidden="true">🧾</span></h1>
-      <p class="page-sub">안녕하세요, 주필님</p>
+      <div class="page-head-text">
+        <h1 class="page-title">이번 달 예상 급여 <span class="page-emoji" aria-hidden="true">🧾</span></h1>
+        <p class="page-sub">안녕하세요, 주필님</p>
+      </div>
+      <div class="page-tools">
+        <button type="button" class="theme-btn" id="helpToggleBtn" title="계산 공식 도움말" aria-label="계산 공식 도움말">❓</button>
+        <button type="button" class="theme-btn" id="themeToggleBtn" title="화면 밝기 전환" aria-label="화면 밝기 전환">🌓</button>
+      </div>
     </header>
     <!-- Hero Summary -->
     <section class="hero span-2">
-      <div class="hero-top">
-        <span class="badge" id="baseRateBadge" role="button" tabindex="0" title="통상시급 설정 열기" style="cursor:pointer;">통상시급 <span class="mono" id="baseRateBadgeVal">12,712.344498원</span></span>
-        <div class="hero-tools" style="display:flex; align-items:center; gap:6px;">
-          <button type="button" class="theme-btn" id="helpToggleBtn" title="계산 공식 도움말" aria-label="계산 공식 도움말">❓</button>
-          <button type="button" class="theme-btn" id="themeToggleBtn" title="화면 밝기 전환" aria-label="화면 밝기 전환">🌓</button>
-        </div>
+      <div class="hero-label">실수령액 (예상)</div>
+      <div class="hero-pay-row">
+        <div class="hero-amount mono" id="netPay">3,205,554원</div>
+        <span class="hero-coin" aria-hidden="true">₩</span>
+      </div>
+      <div class="hero-mom-row">
+        <div id="momDiffBadge" class="mono" style="display:none; font-size:11.5px; font-weight:700; padding:5px 9px; border-radius:10px;"></div>
       </div>
       <div id="helpBox" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); font-size:12px; line-height:1.55; color:var(--ink-muted);">
         <strong style="color:var(--ink);">📖 계산 공식 요약</strong><br/>
@@ -1902,16 +2004,6 @@
         • 조퇴·지각: <span class="mono">빠진 시간 × 1.0배 차감</span> · 결근: <span class="mono">평일 일당 차감</span><br/>
         • 연차·반차·유급휴가(예비군/검진): <span class="mono">0원 차감</span><br/>
         • 자동 공제율: 비과세 식대(20만 원) 제외 과세 급여 기준 약 9.4%~12.5%
-      </div>
-      <div class="hero-label">실수령액 (예상)</div>
-      <div class="hero-pay-row">
-        <div class="hero-amount mono" id="netPay">3,205,554원</div>
-        <span class="hero-coin" aria-hidden="true">₩</span>
-      </div>
-      <div class="hero-badges">
-        <div id="liveDayBadge" class="mono" style="font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:5px 10px; border-radius:10px; display:inline-block;">⏱️ 오늘 번 돈 계산 중</div>
-        <div id="levelBadge" class="mono" style="font-size:11.5px; font-weight:700; color:var(--night); background:var(--night-soft); padding:5px 9px; border-radius:10px; display:inline-block;">🏅 Lv.1 견습</div>
-        <div id="momDiffBadge" class="mono" style="display:none; font-size:11.5px; font-weight:700; padding:5px 9px; border-radius:10px;"></div>
       </div>
       <div class="hero-sub">
         <div class="sub-item">
@@ -1940,32 +2032,37 @@
           <span>추가 2%</span>
         </div>
       </div>
+      <div class="hero-meta" aria-label="통상시급과 근무 정보">
+        <span class="badge" id="baseRateBadge" role="button" tabindex="0" title="통상시급 설정 열기" style="cursor:pointer;">통상시급 <span class="mono" id="baseRateBadgeVal">12,712.344498원</span></span>
+        <div id="liveDayBadge" class="mono" style="font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:5px 10px; border-radius:10px; display:inline-block;">⏱️ 오늘 번 돈 계산 중</div>
+        <div id="levelBadge" class="mono" style="font-size:11.5px; font-weight:700; color:var(--night); background:var(--night-soft); padding:5px 9px; border-radius:10px; display:inline-block;">🏅 Lv.1 견습</div>
+      </div>
     </section>
 
     <!-- Bento Summary -->
     <section class="bento-grid span-2" aria-label="이번 달 급여 요약">
-      <div class="bento-tile sage">
+      <button type="button" class="bento-tile sage" id="bentoOtBtn" data-jump="ot" aria-label="연장·특근 기록 입력으로 이동">
         <span class="bento-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
         <div class="bento-label">연장 · 특근</div>
         <div class="bento-value mono" id="bentoOt">0시간 · 0원</div>
         <span class="bento-pill">1.5배</span>
-      </div>
-      <div class="bento-tile butter">
+      </button>
+      <button type="button" class="bento-tile butter" id="bentoNightBtn" data-jump="night" aria-label="야간근로 기록 입력으로 이동">
         <span class="bento-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></svg></span>
         <div class="bento-label">야간근로</div>
         <div class="bento-value mono" id="bentoNight">0시간 · 0원</div>
         <span class="bento-pill">2.0배</span>
-      </div>
-      <div class="bento-tile lavender">
+      </button>
+      <button type="button" class="bento-tile lavender" id="bentoFixedBtn" data-jump="fixed" aria-label="도구 탭 급여 설정으로 이동">
         <span class="bento-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
         <div class="bento-label">기본급 · 고정급</div>
         <div class="bento-value big mono" id="bentoFixed">0원</div>
-      </div>
-      <div class="bento-tile blush">
+      </button>
+      <button type="button" class="bento-tile blush" id="bentoDeductBtn" data-jump="deduct" aria-label="세금 및 공제 상세 열기">
         <span class="bento-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.6z"/><path d="M9 8h6M9 12h6"/></svg></span>
         <div class="bento-label">세금 및 공제</div>
         <div class="bento-value big mono" id="bentoDeduct">-0원</div>
-      </div>
+      </button>
       <div class="bento-payday">
         <div class="bento-payday-text">
           <div class="bento-payday-k">급여일 디데이</div>
@@ -1973,10 +2070,24 @@
         </div>
         <span class="bento-payday-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
       </div>
+      <div class="deduct-detail" id="deductDetail" hidden aria-label="세금 및 4대보험 공제 내역">
+        <div class="dd-head">
+          <div class="dd-title">💸 세금 · 4대보험 공제 내역</div>
+          <button type="button" class="dd-close" id="deductClose" aria-label="공제 내역 닫기">✕</button>
+        </div>
+        <div class="dd-row"><span>세전 총액</span><strong class="mono" id="ddGross">0원</strong></div>
+        <div class="dd-row"><span>비과세 식대</span><strong class="mono" id="ddMeal">0원</strong></div>
+        <div class="dd-row"><span>과세 대상 급여</span><strong class="mono" id="ddTaxable">0원</strong></div>
+        <div class="dd-row"><span>4대보험</span><strong class="mono" id="ddIns">0원</strong></div>
+        <div class="dd-row"><span>소득세</span><strong class="mono" id="ddTax">0원</strong></div>
+        <div class="dd-row total"><span>예상 공제 합계</span><strong class="mono" id="ddTotal">0원</strong></div>
+        <div class="dd-row net"><span>실수령액 (예상)</span><strong class="mono" id="ddNet">0원</strong></div>
+        <p class="dd-note" id="ddNote"></p>
+      </div>
     </section>
 
     <!-- Add Work Form -->
-    <section class="card">
+    <section class="card" id="addWorkCard">
       <h2 class="card-title">
         오늘 근무 기록하기
         <small>연장 1.5배 · 야간 0.5배</small>
@@ -2417,7 +2528,13 @@
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
-            <strong style="color:var(--accent);">v3.13 (2026-12-27)</strong><br/>
+            <strong style="color:var(--ink);">v3.14 (2026-12-27)</strong><br/>
+            • 🍑 히어로 다이어트 — 실수령액·지난달 대비 중심으로 정리, 통상시급·오늘 번 돈·레벨 배지는 하단 조용한 메타 줄로
+            • 👆 2×2 벤토 타일 탭 이동 — 연장·특근/야간근로는 해당 근무 선택 후 입력 폼으로, 기본급·고정급은 급여 설정으로, 세금 및 공제는 공제 상세 카드 토글
+            • 📐 하단 여백·간격 미세 조정 — 급여일 디데이 카드가 플로팅 탭 바에 가리지 않도록 정리
+          </div>
+          <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
+            <strong style="color:var(--ink);">v3.13 (2026-12-27)</strong><br/>
             • 🍑 말랑 파스텔 벤토 UI 개편 — 파스텔 벤토 타일(연장·야간·기본급·세금)·급여일 디데이 카드, 둥근 타일 카드, 플로팅 알약 하단 탭 바
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line);">
@@ -2909,6 +3026,33 @@
       bentoSet("bentoFixed", fmt(fixed));
       bentoSet("bentoDeduct", deduction > 0 ? "-" + fmt(deduction) : "0원");
 
+      // 💸 공제 상세 카드 (세금 및 공제 타일 토글)
+      const ddSet = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      const ddMeal = Math.max(0, SALARY.meal || 0);
+      const ddTaxable = Math.max(0, gross - ddMeal);
+      const ddIs2027 = new Date().getFullYear() >= 2027;
+      const ddInsRate = ddIs2027 ? 0.09655 : 0.09405;
+      let ddIns = 0, ddTax = 0;
+      if (taxMode === "auto") {
+        ddIns = Math.round(ddTaxable * ddInsRate);
+        ddTax = Math.max(0, deduction - ddIns);
+      } else {
+        ddTax = deduction;
+      }
+      ddSet("ddGross", fmt(gross));
+      ddSet("ddMeal", ddMeal > 0 ? "-" + fmt(ddMeal) : "0원");
+      ddSet("ddTaxable", fmt(ddTaxable));
+      ddSet("ddIns", taxMode === "auto" ? (ddIns > 0 ? "-" + fmt(ddIns) : "0원") : "포함");
+      ddSet("ddTax", ddTax > 0 ? "-" + fmt(ddTax) : "0원");
+      ddSet("ddTotal", deduction > 0 ? "-" + fmt(deduction) : "0원");
+      ddSet("ddNet", fmt(net));
+      const ddNoteEl = document.getElementById("ddNote");
+      if (ddNoteEl) {
+        ddNoteEl.textContent = taxMode === "auto"
+          ? `자동 계산 · 비과세 식대 제외 과세 급여 기준 (4대보험 ${ddIs2027 ? "9.655" : "9.405"}% + 소득세)`
+          : `수동 공제율 ${taxMode}% 적용 · 실제 급여명세서와 다를 수 있어요`;
+      }
+
       const basePart = SALARY.basic;
       const allowPart = Math.max(0, fixed - basePart);
       const extraPart = Math.max(0, extra);
@@ -3052,6 +3196,54 @@
         renderPreview();
       });
     });
+
+    // 🍑 2×2 벤토 타일 → 입력 폼 · 급여 설정 · 공제 상세로 이동
+    (function bindBentoJumps() {
+      const flash = (el) => {
+        if (!el) return;
+        el.classList.remove("jump-flash");
+        void el.offsetWidth;
+        el.classList.add("jump-flash");
+        setTimeout(() => el.classList.remove("jump-flash"), 1200);
+      };
+      const scrollToEl = (el, block) => {
+        if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: block || "start" }));
+      };
+      const jumpToInput = (type) => {
+        switchTab("log");
+        const segBtn = document.querySelector('#typeSeg button[data-type="' + type + '"]');
+        if (segBtn) segBtn.click();
+        const card = document.getElementById("addWorkCard");
+        scrollToEl(card, "start");
+        flash(card);
+      };
+      const otBtn = document.getElementById("bentoOtBtn");
+      if (otBtn) otBtn.addEventListener("click", () => jumpToInput("overtime"));
+      const nightBtn = document.getElementById("bentoNightBtn");
+      if (nightBtn) nightBtn.addEventListener("click", () => jumpToInput("night_overtime"));
+      const fixedBtn = document.getElementById("bentoFixedBtn");
+      if (fixedBtn) fixedBtn.addEventListener("click", () => {
+        switchTab("settings");
+        const card = document.getElementById("salarySettingsCard");
+        scrollToEl(card, "start");
+        flash(card);
+      });
+      const deductBtn = document.getElementById("bentoDeductBtn");
+      const dd = document.getElementById("deductDetail");
+      const closeDd = document.getElementById("deductClose");
+      const setDd = (open) => {
+        if (!dd || !deductBtn) return;
+        dd.hidden = !open;
+        deductBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) { scrollToEl(dd, "center"); flash(dd); }
+      };
+      if (deductBtn && dd) {
+        deductBtn.setAttribute("aria-controls", "deductDetail");
+        deductBtn.setAttribute("aria-expanded", "false");
+        deductBtn.addEventListener("click", () => setDd(dd.hidden));
+      }
+      if (closeDd) closeDd.addEventListener("click", () => setDd(false));
+    })();
 
     document.getElementById("earlyLeaveAt").addEventListener("change", () => {
       syncEarlyHours();
