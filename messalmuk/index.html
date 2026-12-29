@@ -5566,7 +5566,7 @@
     appVersionCode: 0,
     appVersionName: '',
     checking: false,
-    lastResult: '',                         // '' | 'up_to_date' | 'updated' | 'pending' | 'need_app_update' | 'error' | 'restored'
+    lastResult: '',                         // '' | 'up_to_date' | 'updated' | 'pending' | 'need_app_update' | 'applied' | 'restored' | 'error'
     lastMessage: '',
     lastCheckedAt: 0
   };
@@ -5634,7 +5634,7 @@
     if (updater.checking) return '<span class="badge-off">● 확인 중</span>';
     if (updater.lastResult === 'need_app_update') return '<span class="badge-off">● 앱 업데이트 필요</span>';
     if (updater.lastResult === 'error') return '<span class="badge-off">● 확인 실패</span>';
-    if (updater.lastResult === 'up_to_date' || updater.lastResult === 'updated') return '<span class="badge-on">● 최신</span>';
+    if (updater.lastResult === 'up_to_date' || updater.lastResult === 'updated' || updater.lastResult === 'applied') return '<span class="badge-on">● 최신</span>';
     return '<span class="badge-on">● 자동</span>';
   }
 
