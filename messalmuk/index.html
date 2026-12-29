@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFF9F2">
-<meta name="messalmuk-ui-version" content="2.2.0">
+<meta name="messalmuk-ui-version" content="2.2.1">
 <title>메쌀먹</title>
 <style>
   /* ══════════════════════════════════════════════════════════
@@ -1193,6 +1193,110 @@
   .ui-card .key-test { margin-top: 9px; }
   .ui-card .key-btn-row .btn { height: 36px; padding: 0 12px; border-radius: 13px; }
   .ui-card .key-btn-row .btn:disabled { opacity: 0.55; }
+
+  /* ══════════════════════════════════════════════════════════
+     메쌀먹 v2.2.1 · 보스컷 스펙 (보스용 자동감지 · 2026 최소컷 표)
+     ══════════════════════════════════════════════════════════ */
+  .bc-title-sub { font-size: 10.5px; font-weight: 700; color: var(--faint); letter-spacing: -0.01em; }
+
+  /* 보스컷 기준 (보스용 기준 vs 현재 장착) */
+  .bc-basis-card { background: linear-gradient(155deg, #FFFFFF 0%, #FFF9F2 60%, #FBF7FF 100%); }
+  .bc-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .bc-seg-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0;
+    padding: 10px 11px 10px; border-radius: 17px; text-align: left;
+    background: var(--ground-2); border: 1.5px solid var(--line);
+    transition: background 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+  }
+  .bc-seg-btn:active { transform: scale(0.98); }
+  .bc-seg-btn.active {
+    background: var(--key-soft); border-color: var(--key); box-shadow: 0 4px 12px rgba(196, 101, 63, 0.14);
+  }
+  .bc-seg-btn:disabled { opacity: 0.5; }
+  .bc-seg-lab { font-size: 10.5px; font-weight: 800; color: var(--quiet); line-height: 1.35; word-break: keep-all; }
+  .bc-seg-lab em { font-style: normal; font-weight: 700; color: var(--faint); }
+  .bc-seg-btn.active .bc-seg-lab { color: var(--key-deep); }
+  .bc-seg-btn.active .bc-seg-lab em { color: var(--key-deep); opacity: 0.82; }
+  .bc-seg-power { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--text); white-space: nowrap; }
+  .bc-seg-btn.active .bc-seg-power { color: #5E2A17; }
+
+  .bc-hint {
+    display: inline-flex; align-items: center; max-width: 100%; margin-top: 2px;
+    padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
+    line-height: 1.5; text-align: left; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .bc-hint.boss { background: #ECE5FB; color: #47357F; border: 1px solid #D6C9F2; }
+  .bc-hint.farm { background: #E4F4EA; color: #255C42; border: 1px solid #C6E6D4; }
+
+  .bc-basis-detail { margin-top: 11px; padding: 11px 12px 12px; border-radius: 18px; background: var(--ground-2); border: 1px solid var(--line); }
+  .bc-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .bc-detail-top .bc-hint { margin-top: 0; }
+  .bc-saved { font-size: 10px; font-weight: 800; color: var(--faint); white-space: nowrap; }
+  .bc-kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; }
+  .bc-kv > div { min-width: 0; padding: 7px 4px; border-radius: 13px; background: var(--card); border: 1px solid var(--line); text-align: center; }
+  .bc-kv span { display: block; font-size: 9.5px; font-weight: 800; color: var(--faint); white-space: nowrap; }
+  .bc-kv b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bc-detail-note { margin-top: 8px; font-size: 10.5px; font-weight: 700; color: var(--quiet); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-detail-note b { font-weight: 800; color: var(--text); }
+  .bc-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .bc-actions .btn { margin-top: 0; }
+  .bc-reset-link { margin-left: auto; padding: 7px 4px; font-size: 10.5px; font-weight: 800; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* 프리셋 1 · 2 · 3 */
+  .bc-preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .bc-preset-cell { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 5px 9px; border-radius: 16px; background: var(--ground-2); border: 1px solid var(--line); text-align: center; }
+  .bc-preset-lab { font-size: 10px; font-weight: 800; color: var(--faint); white-space: nowrap; }
+  .bc-preset-no { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--text); white-space: nowrap; }
+  .bc-preset-no small { font-size: 10.5px; font-weight: 800; color: var(--quiet); letter-spacing: 0; margin-left: 1px; }
+  .bc-preset-dots { display: flex; gap: 4px; margin-top: 3px; }
+  .bc-ps {
+    width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 8.5px; font-weight: 800; font-style: normal; line-height: 1;
+    background: var(--card); border: 1.2px solid var(--line-2); color: var(--faint);
+  }
+  .bc-ps.has { background: var(--fill); color: var(--quiet); border-color: var(--line-2); }
+  .bc-ps.cur { background: var(--key); color: #fff; border-color: var(--key); }
+  .bc-preset-note { margin-top: 9px; font-size: 10.5px; font-weight: 700; color: var(--faint); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-preset-note b { font-weight: 800; color: var(--key-deep); }
+
+  /* 참고용 최소컷 머리 카드 */
+  .bc-ref-head { background: linear-gradient(150deg, #F1ECFD 0%, #FBF7FF 52%, #FFF6EC 100%); border-color: #DCD1F4; }
+  .bc-ref-head .nx-title { color: #3B2A75; }
+  .bc-ref-note { margin: 7px 0 0; font-size: 11px; font-weight: 700; color: #5B4A8C; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-ref-note b { font-weight: 800; color: #3B2A75; }
+  .bc-scouter-btn { width: 100%; margin-top: 10px; }
+  .bc-copy-hint { margin-top: 7px; font-size: 10px; font-weight: 700; color: #6E5C9B; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-copy-hint b { font-weight: 800; word-break: break-all; }
+
+  /* 검밑솔 — 전투력 비교 행 */
+  .bc-cut-card { padding-top: 13px; }
+  .bc-cut-list { margin-top: 7px; }
+  .bc-cut-row { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .bc-cut-list .bc-cut-row:first-child { border-top: none; }
+  .bc-cut-main { flex: 1; min-width: 0; }
+  .bc-cut-name { font-size: 12px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-cut-meta { font-size: 10px; font-weight: 700; color: var(--faint); margin-top: 2px; word-break: keep-all; }
+  .bc-cut-req { flex: none; min-width: 52px; text-align: right; font-size: 11.5px; font-weight: 800; color: var(--quiet); white-space: nowrap; }
+  .bc-st { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 42px; height: 23px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .bc-st.ready { background: #DDF3E9; color: #1F6B4B; border: 1px solid #B7E0CD; }
+  .bc-st.try { background: #FEF2D2; color: #8F6216; border: 1px solid #F0D99A; }
+  .bc-st.short { background: #FFE4D6; color: #A1442A; border: 1px solid #F4C4A8; }
+  .bc-st.none { background: var(--fill); color: var(--faint); border: 1px solid var(--line); }
+
+  /* 그란디스 ~ 최상위 — 2열 표 */
+  .bc-tbl { margin-top: 8px; }
+  .bc-tbl-head, .bc-tbl-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px 80px; gap: 6px; align-items: center; }
+  .bc-tbl-head { padding: 4px 0 7px; font-size: 9.5px; font-weight: 800; color: var(--faint); }
+  .bc-tbl-head span:nth-child(2), .bc-tbl-head span:nth-child(3) { text-align: right; }
+  .bc-tbl-row { padding: 8px 0; border-top: 1px solid var(--line); }
+  .bc-tbl-head + .bc-tbl-row { border-top: none; }
+  .bc-tname { min-width: 0; font-size: 11.5px; font-weight: 800; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-tval { text-align: right; font-size: 11.5px; font-weight: 800; color: var(--text); white-space: nowrap; }
+  .bc-tval.solo { color: var(--key-deep); }
+  .bc-tval.none { color: var(--faint); font-weight: 700; }
+  .bc-2p { font-size: 8.5px; font-weight: 800; color: var(--amber); margin-left: 2px; letter-spacing: -0.02em; }
+  .bc-tnote { margin: 9px 0 0; font-size: 10px; font-weight: 700; color: var(--faint); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-tnote b { font-weight: 800; color: var(--quiet); }
 </style>
 </head>
 <body>
@@ -2371,6 +2475,7 @@
       if (ui.ledgerSub === 'items' && ui.itemSearch) { ui.itemSearch = ''; renderMain(); return true; }
       if (ui.ledgerSub !== 'summary') { ui.ledgerSub = 'summary'; render(); window.scrollTo(0, 0); return true; }
     }
+    if (ui.tab === 'sched' && ui.schedSub === 'bosscut') { ui.schedSub = 'check'; render(); window.scrollTo(0, 0); return true; }
     if (ui.tab !== 'ledger') { switchTab('ledger'); return true; }
     return false;
   };
@@ -2624,6 +2729,22 @@
     next();
   }
 
+  /** 캐릭터 목록이 아직 없으면 먼저 불러온다(불러오는 중이거나 실패면 false). */
+  function nxEnsureCharListFirst(force, after) {
+    if (nx.charList) return true;
+    if (nx.error['charlist'] && !force) return false;
+    nxGet('charlist', '/maplestory/v1/character/list', {}, {
+      force: !!force,
+      then: function (res) {
+        if (res && res.ok && res.data) {
+          nxApplyCharList(res.data);
+          if (after) after();
+        }
+      }
+    });
+    return false;
+  }
+
   function nxEnsureOcid(name, after) {
     if (!name) return;
     if (nx.ocidCache[name]) { if (after) after(nx.ocidCache[name]); return; }
@@ -2645,7 +2766,10 @@
   function nxRunEnsureForCurrentView(force) {
     if (!nx.status.hasKey) return;
     if (ui.tab === 'char') nxEnsureChar(ui.charSub, !!force);
-    else if (ui.tab === 'sched') nxEnsureSched(!!force);
+    else if (ui.tab === 'sched') {
+      if (ui.schedSub === 'bosscut') nxEnsureBossCut(!!force);
+      else nxEnsureSched(!!force);
+    }
     else if (ui.tab === 'odds') ensureOddsLoad(ui.oddsSub);
     else if (ui.tab === 'more') nxEnsureMore(!!force);
   }
@@ -2830,6 +2954,16 @@
     if (act === 'replay-select') { ui.replayId = el.getAttribute('data-id') || ''; nxLoadReplayDetail(ui.replayId); render(); return true; }
     if (act === 'hyper-preset') { ui.hyperPreset = Number(el.getAttribute('data-p') || 0); render(); return true; }
     if (act === 'v-toggle') { ui.vShowAll = !ui.vShowAll; render(); return true; }
+    if (act === 'sched-sub') {
+      ui.schedSub = el.getAttribute('data-sub') || 'check';
+      render(); window.scrollTo(0, 0);
+      scheduleEnsure('sched:' + ui.schedSub, function () { nxRunEnsureForCurrentView(false); });
+      return true;
+    }
+    if (act === 'bosscut-basis') { ui.bosscutBasis = el.getAttribute('data-basis') === 'current' ? 'current' : 'best'; render(); return true; }
+    if (act === 'bosscut-pin') { bbPinCurrent(); return true; }
+    if (act === 'bosscut-reset') { bbResetBest(); return true; }
+    if (act === 'bosscut-copy-link') { bbCopyScouterLink(); return true; }
     if (act === 'sched-filter') { ui.schedFilter = el.getAttribute('data-f') || 'all'; render(); return true; }
     if (act === 'sched-quick') { nxSetSchedDate(el.getAttribute('data-date') || ''); return true; }
     if (act === 'odds-quick') { nxSetOddsDate(ui.oddsSub, el.getAttribute('data-date') || ''); return true; }
@@ -2949,9 +3083,14 @@
     if (!name || nx.charName === name) return;
     nx.charName = name;
     ui.replayId = '';
+    ui.bosscutBasis = 'best';
+    if (typeof nxOddsSyncChar === 'function') nxOddsSyncChar(); // v2.2.1: 확률·기록 필터도 위 선택 캐릭터로 동기화
     render();
     window.scrollTo(0, 0);
     scheduleEnsure('char:' + ui.charSub, function () { nxEnsureChar(ui.charSub, false); });
+    if (ui.tab === 'sched' && ui.schedSub === 'bosscut') {
+      scheduleEnsure('bosscut', function () { nxEnsureBossCut(false); });
+    }
   }
 
   function nxOpenCharSearch() {
@@ -2973,6 +3112,7 @@
       if (!exists) nx.charList.unshift({ ocid: res.data.ocid, character_name: q, world_name: '', character_class: '', character_level: 0 });
       nx.charName = q;
       ui.replayId = '';
+      if (typeof nxOddsSyncChar === 'function') nxOddsSyncChar();
       ui.modal = null;
       render();
       window.scrollTo(0, 0);
@@ -2990,7 +3130,10 @@
     if (!nx.status.hasKey) { showToast('먼저 API 키를 연결해 주세요'); return; }
     showToast('새로고침 중…');
     if (ui.tab === 'char') { nxEnsureChar(ui.charSub, true); }
-    else if (ui.tab === 'sched') { nxEnsureSched(true); }
+    else if (ui.tab === 'sched') {
+      if (ui.schedSub === 'bosscut') nxEnsureBossCut(true);
+      else nxEnsureSched(true);
+    }
     else if (ui.tab === 'odds') { nxRefreshOdds(ui.oddsSub); }
     else if (ui.tab === 'more') { nxEnsureMore(true); }
   }
@@ -3010,7 +3153,10 @@
     if (!last) { nxRunEnsureForCurrentView(false); return; }
     nxGet(key, last.path, last.params, {
       force: true,
-      then: function () { if (key.indexOf('basic|') === 0 || key.indexOf('stat|') === 0) recordGrowthToday(); }
+      then: function () {
+        if (key.indexOf('basic|') === 0 || key.indexOf('stat|') === 0) recordGrowthToday();
+        if (typeof bbAfterKey === 'function') bbAfterKey(key);
+      }
     });
   }
 
@@ -3159,9 +3305,15 @@
     }
     var ocid = nx.ocidCache[name];
     var tasks = nxCharTasks(sub, name, ocid);
+    var willFetch = false;
+    for (var ti = 0; ti < tasks.length; ti++) {
+      if (force || (nx.data[tasks[ti].key] == null && !nx.error[tasks[ti].key])) { willFetch = true; break; }
+    }
     nxChain('char:' + sub + ':' + name, tasks, !!force, function () {
       if (sub === 'summary') recordGrowthToday();
       if (sub === 'hexa') nxEnsureReplayDetail();
+      // v2.2.1 — 캐릭터를 보거나 새로고침해서 새 데이터를 받았을 때만 보스용 기준을 자동 갱신한다.
+      if (willFetch && typeof bbAutoSave === 'function') bbAutoSave(name);
     });
   }
 
@@ -3930,6 +4082,8 @@
   // ═════════════════════════════════════════════════════════
   nx.schedDate = '';        // '' = 오늘
   ui.schedFilter = 'all';   // all | todo | done
+  ui.schedSub = 'check';    // v2.2.1: check(일정·체크) | bosscut(보스컷 스펙)
+  ui.bosscutBasis = 'best'; // v2.2.1: best(보스용 기준) | current(현재 장착)
 
   function schedKey(date) { return 'sched|' + nx.charName + '|' + (date || 'today'); }
 
@@ -3945,6 +4099,8 @@
 
   function nxEnsureSched(force) {
     if (!nx.status.hasKey) return;
+    // v2.2.1 — 기본 캐릭터명('캐릭터명') 대신 실제 캐릭터 목록을 먼저 불러와 최고 레벨로 선택한다.
+    if (!nxEnsureCharListFirst(!!force, function () { scheduleEnsure('sched', function () { nxEnsureSched(false); }); })) return;
     var name = nx.charName;
     if (!nx.ocidCache[name]) {
       nxEnsureOcid(name, function () {
@@ -3975,7 +4131,11 @@
   }
 
   function renderSchedTab() {
-    var html = '';
+    var html = '<div class="subbars">' + subbarHtml([
+      { id: 'check', label: '일정·체크' },
+      { id: 'bosscut', label: '보스컷 스펙' }
+    ], ui.schedSub || 'check', 'sched-sub') + '</div>';
+    if ((ui.schedSub || 'check') === 'bosscut') return html + renderBossCutTab();
     if (!nx.status.hasKey) {
       html += apiGuideHtml('보스·일일 퀘스트 완료 현황');
       html += nxPreviewHtml('보스·일퀘 스케줄러', [
@@ -3989,6 +4149,10 @@
     scheduleEnsure('sched', function () { nxEnsureSched(false); });
 
     var name = nx.charName;
+    if (!nx.charList) {
+      if (nx.error['charlist']) return html + nxErrorBlock('', 'charlist');
+      return html + loadingCardHtml('캐릭터 목록을 불러오는 중이에요…');
+    }
     if (!nx.ocidCache[name]) {
       var idKey = 'id|' + name;
       if (nx.error[idKey]) return nxErrorBlock('', idKey);
@@ -4160,6 +4324,7 @@
   var ODDS_MAX_PAGES = 100;
   var ODDS_LIST_STEP = 50;
   var ODDS_RETENTION_DAYS = 730;
+  var ODDS_FILTER_ALL = '__ALL__';   // v2.2.1: '전체 계정' 칩. '' = 위 선택 캐릭터 자동 동기화
 
   function oddsFreshState() {
     return {
@@ -4171,6 +4336,27 @@
       progress: null, reqId: null, stopReason: '', cached: false,
       period: null, charFilter: '', listLimit: ODDS_LIST_STEP
     };
+  }
+
+  /** 위 캐릭터 선택 바와 동기화할 캐릭터 — 실제 캐릭터 목록을 불러온 뒤에만 적용한다. */
+  function nxOddsAutoChar() {
+    var n = nx.charName;
+    if (!n || n === '캐릭터명') return '';
+    if ((nx.charList && nx.charList.length) || nx.ocidCache[n]) return n;
+    return '';
+  }
+  /** 지금 적용 중인 캐릭터 필터. '' = 전체 계정. */
+  function oddsEffectiveChar(st) {
+    if (st.charFilter === ODDS_FILTER_ALL) return '';
+    if (st.charFilter) return st.charFilter;
+    return nxOddsAutoChar();
+  }
+  /** 위 선택 캐릭터를 바꾸면 확률·기록 필터도 그 캐릭터로 자동 동기화한다. */
+  function nxOddsSyncChar() {
+    ['starforce', 'cube', 'potential', 'soul'].forEach(function (k) {
+      var s = nx.odds[k];
+      if (s) { s.charFilter = ''; s.listLimit = ODDS_LIST_STEP; }
+    });
   }
 
   // ───────────── 기간 날짜 도우미 ─────────────
@@ -4215,7 +4401,6 @@
     st.loaded = false;
     st.error = null;
     st.loading = false;
-    st.charFilter = '';
     st.listLimit = ODDS_LIST_STEP;
     render();
     window.scrollTo(0, 0);
@@ -4232,7 +4417,7 @@
     if (append && !st.nextCursor) return;
     if (!append) {
       st.items = []; st.nextCursor = null; st.loaded = false;
-      st.charFilter = ''; st.listLimit = ODDS_LIST_STEP;
+      st.listLimit = ODDS_LIST_STEP;
     }
     st.loading = true;
     st.error = null;
@@ -4301,7 +4486,7 @@
     st.mode = mode;
     st.items = []; st.nextCursor = null; st.loaded = false; st.loading = false;
     st.error = null; st.progress = null; st.reqId = null; st.stopReason = ''; st.cached = false;
-    st.period = null; st.charFilter = ''; st.listLimit = ODDS_LIST_STEP;
+    st.period = null; st.listLimit = ODDS_LIST_STEP;
     if (!st.year) st.year = nxKstYear();
     if (mode === 'month') {
       if (!st.month) st.month = nxKstMonth();
@@ -4328,7 +4513,7 @@
     abortOddsScan(sub);
     st.year = y; st.month = m;
     st.items = []; st.loaded = false; st.error = null; st.stopReason = ''; st.cached = false;
-    st.charFilter = ''; st.listLimit = ODDS_LIST_STEP;
+    st.listLimit = ODDS_LIST_STEP;
     render();
     loadOddsRange(sub, false);
   }
@@ -4339,7 +4524,7 @@
     abortOddsScan(sub);
     st.year = year;
     st.items = []; st.loaded = false; st.error = null; st.stopReason = ''; st.cached = false;
-    st.charFilter = ''; st.listLimit = ODDS_LIST_STEP;
+    st.listLimit = ODDS_LIST_STEP;
     render();
     loadOddsRange(sub, false);
   }
@@ -4357,7 +4542,7 @@
     abortOddsScan(sub);
     st.mode = 'month'; st.month = month;
     st.items = []; st.loaded = false; st.error = null; st.stopReason = ''; st.cached = false;
-    st.charFilter = ''; st.listLimit = ODDS_LIST_STEP;
+    st.listLimit = ODDS_LIST_STEP;
     render();
     window.scrollTo(0, 0);
     loadOddsRange(sub, false);
@@ -4365,7 +4550,8 @@
 
   function nxOddsChar(sub, name) {
     var st = nx.odds[sub];
-    var n = name || '';
+    // data-char: '__ALL__' = 전체 계정, 캐릭터 이름 = 그 캐릭터, '' = 위 선택과 자동 동기화
+    var n = String(name || '');
     if (st.charFilter === n) return;
     st.charFilter = n;
     st.listLimit = ODDS_LIST_STEP;
@@ -4411,7 +4597,7 @@
     if (r.start < rs) r.start = rs;
     st.items = []; st.nextCursor = null; st.error = null; st.loaded = false;
     st.progress = null; st.stopReason = ''; st.cached = false; st.cancelling = false;
-    st.charFilter = ''; st.listLimit = ODDS_LIST_STEP;
+    st.listLimit = ODDS_LIST_STEP;
     st.period = r;
     if (r.start > r.end) {
       st.loaded = true; st.period = null;
@@ -4728,6 +4914,23 @@
     return html;
   }
 
+  function oddsCharChipsHtml(all, selChar, autoChar, countByChar, chars) {
+    var chipChars = chars.slice();
+    if (autoChar && chipChars.indexOf(autoChar) < 0) chipChars.unshift(autoChar);
+    if (selChar && chipChars.indexOf(selChar) < 0) chipChars.unshift(selChar);
+    var html = '';
+    if (!chipChars.length && !all.length) return html;
+    html += '<div class="char-bar odds-char-bar" role="tablist" aria-label="캐릭터 필터">';
+    // 항상 맨 앞에 '전체 계정' 칩 — 언제든 계정 전체로 돌아갈 수 있다
+    html += '<button class="char-pill' + (!selChar ? ' active' : '') + '" role="tab" aria-selected="' + (!selChar) + '" data-action="odds-char" data-char="' + ODDS_FILTER_ALL + '" id="oddsCharAll">전체 계정 <span class="c-lv">' + fmt(all.length) + '</span></button>';
+    chipChars.forEach(function (n) {
+      var active = selChar === n;
+      html += '<button class="char-pill' + (active ? ' active' : '') + '" role="tab" aria-selected="' + active + '" data-action="odds-char" data-char="' + esc(n) + '"><span class="cdot"></span><span class="cname">' + esc(n) + '</span><span class="c-lv">' + fmt(countByChar[n] || 0) + '</span></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
   function oddsResultsHtml(sub, st, def, scope) {
     var all = st.items || [];
     var chars = [];
@@ -4739,26 +4942,38 @@
       countByChar[n]++;
     });
     chars.sort(function (a, b) { return countByChar[b] - countByChar[a] || (a < b ? -1 : 1); });
-    if (st.charFilter && !countByChar[st.charFilter]) st.charFilter = '';
-    var selChar = st.charFilter || '';
+    // v2.2.1 — 필터는 위 캐릭터 선택과 자동 동기화. 맨 앞 '전체 계정' 칩만 예외.
+    var autoChar = nxOddsAutoChar();
+    var selChar = oddsEffectiveChar(st);
     var filtered = selChar ? all.filter(function (it) { return String(it.character_name || '').trim() === selChar; }) : all;
     var limit = st.listLimit || ODDS_LIST_STEP;
     var shown = filtered.slice(0, limit);
     var html = '';
 
-    if (chars.length > 1) {
-      html += '<div class="char-bar odds-char-bar" role="tablist" aria-label="캐릭터 필터">';
-      html += '<button class="char-pill' + (!selChar ? ' active' : '') + '" role="tab" aria-selected="' + (!selChar) + '" data-action="odds-char" data-char="">전체 <span class="c-lv">' + fmt(all.length) + '</span></button>';
-      chars.forEach(function (n) {
-        var active = selChar === n;
-        html += '<button class="char-pill' + (active ? ' active' : '') + '" role="tab" aria-selected="' + active + '" data-action="odds-char" data-char="' + esc(n) + '"><span class="cdot"></span><span class="cname">' + esc(n) + '</span><span class="c-lv">' + fmt(countByChar[n]) + '</span></button>';
-      });
+    html += oddsCharChipsHtml(all, selChar, autoChar, countByChar, chars);
+
+    // 선택한 캐릭터 기록이 이 기간에 0건 → 전체 계정 보기 1탭 빈 카드
+    if (selChar && !filtered.length) {
+      html += '<div class="nx-card empty-card odds-char-empty" id="oddsCharEmpty">';
+      html += '  <div class="em-ico">' + ICONS.odds + '</div>';
+      html += '  <b id="oddsCharEmptyTitle">이 기간엔 ' + esc(selChar) + ' 기록 0건 · 전체 계정 보기</b>';
+      if (all.length) {
+        html += '  <span>' + esc(scope) + '에는 ' + esc(selChar) + ' 기록이 없어요. 전체 계정에는 다른 캐릭터 기록 ' + fmt(all.length) + '건이 있어요.</span>';
+        html += '  <button class="btn primary sm odds-empty-btn" data-action="odds-char" data-char="' + ODDS_FILTER_ALL + '" id="oddsShowAllBtn">전체 계정 보기 · ' + fmt(all.length) + '건</button>';
+      } else {
+        html += '  <span>' + esc(scope) + '에는 계정 전체에도 기록이 없어요. 다른 날짜나 기간을 골라 보세요.</span>';
+      }
       html += '</div>';
+      if (st.mode === 'day' && st.nextCursor) {
+        html += '<button class="btn ghost block" style="margin-top:8px" data-action="odds-more" ' + (st.loading ? 'disabled' : '') + '>' + (st.loading ? '불러오는 중…' : '이전 기록 더 불러오기') + '</button>';
+      }
+      return html;
     }
 
+    var scopeNote = scope + (selChar ? ' · ' + selChar : ' · 전체 계정');
     if (st.mode === 'year') html += renderOddsYearChart(st, filtered);
 
-    html += oddsSummaryHtml(sub, filtered, scope);
+    html += oddsSummaryHtml(sub, filtered, scopeNote);
     html += oddsListHtml(sub, shown);
 
     var rest = filtered.length - shown.length;
@@ -5548,7 +5763,7 @@
   //    SHA-256 이 맞는 index.html 만 filesDir/ui 에 설치한다.
   //  - 화면은 상태만 읽고(배너 · 설정 카드) 1탭으로 적용/복원을 요청한다.
   // ═════════════════════════════════════════════════════════
-  var UI_VERSION_FALLBACK = '2.2.0';
+  var UI_VERSION_FALLBACK = '2.2.1';
 
   function uiVersionFromMeta() {
     try {
@@ -5712,6 +5927,583 @@
       }
     };
     renderModal();
+  }
+
+  // ═════════════════════════════════════════════════════════
+  //  v2.2.1 · 보스컷 스펙 (보스용 세팅 자동감지 · 2026 최소컷 참고표)
+  //  - 보스·일퀘 탭의 '보스컷 스펙' 서브탭에서 보여 준다.
+  //  - 캐릭터별 '보스용 기준' 스냅샷(전투력 ↑, 동률이면 보공 ↑)을
+  //    localStorage 에 자동 저장해, 사냥용 세팅을 껴도 보스컷 표가
+  //    내려가지 않게 한다.
+  //  - 메획/아획 줄 수는 힌트 배지로만 쓴다(1줄 메획 보스템 → ⚔️ 보스용).
+  //  - maplescouter.com 은 앱 외부 링크 허용목록(ExternalLinks.kt)에 없어서
+  //    openUrl 대신 링크를 클립보드에 복사해 브라우저에서 열게 한다.
+  // ═════════════════════════════════════════════════════════
+  var BC_STORE_KEY = 'messalmuk_bossBest_v1';
+  var bcLsOk = null;     // localStorage 사용 가능 여부(최초 접근 때 판정)
+  var bcMemStore = null; // localStorage 를 못 쓰는 환경에서만 쓰는 메모리 폴백
+
+  // 검밑솔 — 전투력 기준 참고 최소컷 (단위: 만)
+  var BC_CUTS = [
+    { names: '노멀 루시드 / 노멀 윌 / 노멀 더스크 / 노멀 듄켈', req: 1200, meta: 'Lv.230~250' },
+    { names: '하드 스우', req: 1500, meta: 'Lv.210 · 방무 300%' },
+    { names: '하드 데미안', req: 1700, meta: 'Lv.210 · 방무 300%' },
+    { names: '노멀 진 힐라', req: 2200, meta: 'Lv.250 · 아케인 820' },
+    { names: '하드 윌', req: 2500, meta: 'Lv.250 · 아케인 760' },
+    { names: '카오스 더스크', req: 2700, meta: 'Lv.255' },
+    { names: '하드 듄켈', req: 3000, meta: 'Lv.260' },
+    { names: '카오스 가디언 엔젤 슬라임 / 하드 진 힐라 / 하드 루시드', req: 3500, meta: '' }
+  ];
+
+  // 그란디스 ~ 최상위 — HEXA 환산 기준 · 2026.10 (솔플 / 3인 파티, 단위: 만)
+  var BC_HEXA = [
+    ['이지 카링', '4.0', '2.3'],
+    ['이지 벨로나', '4.3', '2.6'],
+    ['노멀 감시자 칼로스', '4.8', '3.0'],
+    ['노멀 최초의 대적자', '5.2', '3.3'],
+    ['익스트림 스우', '6.4', '4.8', '2인'],
+    ['노멀 찬란한 흉성', '6.8', '4.3'],
+    ['노멀 카링', '6.9', '4.4'],
+    ['노멀 벨로나', '8.5', '5.5'],
+    ['카오스 감시자 칼로스', '9.1', '5.9'],
+    ['익스트림 검은 마법사', '9.5', '6.1'],
+    ['노멀 림보', '9.7', '6.3'],
+    ['익스트림 선택받은 세렌', '10.5', '6.9'],
+    ['노멀 발드릭스', '10.6', '6.9'],
+    ['하드 카링', '10.6', '6.9'],
+    ['하드 최초의 대적자', '10.8', '7.1'],
+    ['노멀 유피테르', '11.2', '7.6'],
+    ['하드 찬란한 흉성', '11.7', '8.1'],
+    ['하드 림보', '11.9', '8.3'],
+    ['하드 벨로나', '12.5', '9.0'],
+    ['하드 발드릭스', '13.0', '9.7'],
+    ['익스트림 감시자 칼로스', '13.5', '10.3'],
+    ['익스트림 최초의 대적자', '14.5', '11.1'],
+    ['익스트림 카링', null, '12.3'],
+    ['하드 유피테르', null, '12.5'],
+    ['익스트림 림보', null, '13.7'],
+    ['익스트림 발드릭스', null, '14.1']
+  ];
+
+  // ───────────── 저장 (localStorage · 캐릭터별) ─────────────
+  function bbLoadAll() {
+    if (bcLsOk === null) {
+      try {
+        var tk = BC_STORE_KEY + '_t';
+        window.localStorage.setItem(tk, '1');
+        window.localStorage.removeItem(tk);
+        bcLsOk = true;
+      } catch (e) { bcLsOk = false; }
+    }
+    if (!bcLsOk) {
+      return bcMemStore ? JSON.parse(JSON.stringify(bcMemStore)) : {};
+    }
+    try {
+      var raw = window.localStorage.getItem(BC_STORE_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function bbSaveAll(map) {
+    if (bcLsOk === null) bbLoadAll();
+    if (!bcLsOk) { bcMemStore = JSON.parse(JSON.stringify(map || {})); return true; }
+    try {
+      window.localStorage.setItem(BC_STORE_KEY, JSON.stringify(map || {}));
+      return true;
+    } catch (e) {
+      bcLsOk = false;
+      bcMemStore = JSON.parse(JSON.stringify(map || {}));
+      return true;
+    }
+  }
+  function bbGet(name) {
+    if (!name) return null;
+    var all = bbLoadAll();
+    var s = all[name];
+    return (s && typeof s === 'object' && !Array.isArray(s)) ? s : null;
+  }
+  function bbSet(name, snap) {
+    if (!name || !snap) return;
+    var all = bbLoadAll();
+    all[name] = snap;
+    bbSaveAll(all);
+  }
+  function bbClear(name) {
+    var all = bbLoadAll();
+    if (all[name]) { delete all[name]; bbSaveAll(all); }
+  }
+
+  // ───────────── 스냅샷 계산 ─────────────
+  function bbMan(power) {
+    var man = Math.round((Number(power) || 0) / 10000);
+    return fmt(man) + '만';
+  }
+  function bbPctText(v) {
+    var n = Math.round((Number(v) || 0) * 10) / 10;
+    return (Math.floor(n) === n ? fmt(n) : n.toFixed(1)) + '%';
+  }
+  function bbSavedLabel(ts) {
+    var t = Number(ts) || 0;
+    if (!t) return '';
+    try {
+      var d = new Date(t);
+      if (isNaN(d.getTime())) return '';
+      return pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    } catch (e) { return ''; }
+  }
+  function bbScouterUrl(name) {
+    return 'https://maplescouter.com/ko/result?name=' + encodeURIComponent(name || '');
+  }
+
+  /** 현재 장착 장비 배열(프리셋 응답이면 적용 중인 프리셋, 없으면 item_equipment). */
+  function bbEquipItems(equip) {
+    if (!equip) return null;
+    if (Array.isArray(equip.item_equipment) && equip.item_equipment.length) return equip.item_equipment;
+    var no = Number(equip.preset_no) || 0;
+    if (no >= 1 && no <= 3) {
+      var arr = equip['item_equipment_preset_' + no];
+      if (Array.isArray(arr) && arr.length) return arr;
+    }
+    if (Array.isArray(equip.item_equipment)) return equip.item_equipment;
+    return null;
+  }
+
+  /** 한 줄 문구가 메획/아획 줄이면 {kind, pct} 를 돌려준다. */
+  function bbScanHuntingLine(text) {
+    var s = String(text == null ? '' : text);
+    if (!s || s === '없음' || s === 'null') return null;
+    var kind = null;
+    if (s.indexOf('메소 획득량') >= 0) kind = 'meso';
+    else if (s.indexOf('아이템 드롭률') >= 0) kind = 'drop';
+    if (!kind) return null;
+    var m = /([0-9]+(?:\.[0-9]+)?)\s*%/.exec(s);
+    return { kind: kind, pct: m ? parseFloat(m[1]) : 0 };
+  }
+
+  /**
+   * 장비 잠재 + 어빌리티 + 하이퍼스탯에서 메획/아획 줄 수와 % 합계를 센다.
+   * 장비 정보가 없으면 null(줄 수를 아직 모름).
+   * 힌트 판정: 3줄 이상 또는 합계 60% 이상일 때만 '사냥용 추정'.
+   */
+  function bbHuntingHint(name) {
+    var equip = nx.data['equip|' + name];
+    if (!equip) return null;
+    var lines = 0, pct = 0, meso = 0, drop = 0;
+    function take(text) {
+      var r = bbScanHuntingLine(text);
+      if (!r) return;
+      lines++;
+      pct += r.pct;
+      if (r.kind === 'meso') meso++; else drop++;
+    }
+    var items = bbEquipItems(equip) || [];
+    items.forEach(function (it) {
+      if (!it) return;
+      ['potential_option_1', 'potential_option_2', 'potential_option_3',
+        'additional_potential_option_1', 'additional_potential_option_2', 'additional_potential_option_3'
+      ].forEach(function (k) { take(it[k]); });
+    });
+    var ability = nx.data['ability|' + name];
+    if (ability) {
+      (ability.ability_info || []).forEach(function (a) { take(a && a.ability_value); });
+    }
+    var hyper = nx.data['hyper|' + name];
+    if (hyper) {
+      var pno = Number(hyper.use_preset_no) || 1;
+      (hyper['hyper_stat_preset_' + pno] || []).forEach(function (h) {
+        if (!h) return;
+        take((h.stat_type || '') + ' ' + (h.stat_increase || ''));
+      });
+    }
+    pct = Math.round(pct * 10) / 10;
+    return {
+      lines: lines, pct: pct, mesoLines: meso, dropLines: drop,
+      farming: (lines >= 3 || pct >= 60)
+    };
+  }
+
+  function bbPresetInfo(name) {
+    var equip = nx.data['equip|' + name];
+    var ability = nx.data['ability|' + name];
+    var hyper = nx.data['hyper|' + name];
+    function pnum(v) { var k = Number(v); return (k >= 1 && k <= 3) ? k : 0; }
+    return {
+      equip: equip ? pnum(equip.preset_no) : 0,
+      ability: ability ? pnum(ability.preset_no) : 0,
+      hyper: hyper ? pnum(hyper.use_preset_no) : 0
+    };
+  }
+
+  /** 지금 장착한 세팅의 스냅샷. 전투력이 없으면 null. */
+  function bbSnapshot(name) {
+    name = name || nx.charName;
+    if (!name) return null;
+    var stat = nx.data['stat|' + name];
+    if (!stat) return null;
+    var power = nxCombatPower(stat);
+    if (!power) return null;
+    var map = nxStatMap(stat);
+    var basic = nx.data['basic|' + name];
+    var level = basic ? (Number(basic.character_level) || 0) : 0;
+    if (!level && nx.charList) {
+      var c = nx.charList.filter(function (x) { return x.character_name === name; })[0];
+      if (c) level = Number(c.character_level) || 0;
+    }
+    var hint = bbHuntingHint(name);
+    return {
+      name: name,
+      savedAt: Date.now(),
+      level: level,
+      power: power,
+      bossDamage: Math.round(nxNum(map['보스 몬스터 공격 시 데미지']) * 10) / 10,
+      ignoreDef: Math.round(nxNum(map['몬스터 방어율 무시']) * 10) / 10,
+      lines: hint ? hint.lines : null,
+      linePct: hint ? hint.pct : null,
+      mesoLines: hint ? hint.mesoLines : null,
+      dropLines: hint ? hint.dropLines : null,
+      farming: hint ? hint.farming : null,
+      presets: bbPresetInfo(name)
+    };
+  }
+
+  /** 전투력 ↑, 같으면 보공 ↑ 이면 더 좋은 보스용 스냅샷. */
+  function bbIsBetter(cand, cur) {
+    if (!cur) return true;
+    if (!cand) return false;
+    var cp = Number(cand.power) || 0, bp = Number(cur.power) || 0;
+    if (cp !== bp) return cp > bp;
+    return (Number(cand.bossDamage) || 0) > (Number(cur.bossDamage) || 0);
+  }
+  function bbSameCombat(a, b) {
+    if (!a || !b) return false;
+    return (Number(a.power) || 0) === (Number(b.power) || 0) &&
+      (Number(a.bossDamage) || 0) === (Number(b.bossDamage) || 0);
+  }
+
+  /**
+   * 캐릭터를 보거나 새로고침할 때 호출 — 지금 세팅이 저장된 보스용 기준보다
+   * 전투력이 높으면(동률이면 보공이 높으면) 자동으로 보스용 기준을 갱신한다.
+   * 같은 전투력·보공이면 줄 수·프리셋 같은 보조 정보만 맞춘다(저장 시각 유지).
+   */
+  function bbAutoSave(name) {
+    name = name || nx.charName;
+    if (!name) return false;
+    var cand = bbSnapshot(name);
+    if (!cand) return false;
+    var cur = bbGet(name);
+    if (!cur || bbIsBetter(cand, cur)) {
+      cand.source = 'auto';
+      bbSet(name, cand);
+      return true;
+    }
+    if (bbSameCombat(cand, cur)) {
+      var changed = false;
+      if (cand.lines != null) {
+        if (cur.lines !== cand.lines || cur.linePct !== cand.linePct || cur.farming !== cand.farming) changed = true;
+        cur.lines = cand.lines; cur.linePct = cand.linePct;
+        cur.mesoLines = cand.mesoLines; cur.dropLines = cand.dropLines; cur.farming = cand.farming;
+      }
+      if (cand.level && cur.level !== cand.level) { cur.level = cand.level; changed = true; }
+      if (cand.ignoreDef !== cur.ignoreDef) { cur.ignoreDef = cand.ignoreDef; changed = true; }
+      if (cand.presets && JSON.stringify(cand.presets) !== JSON.stringify(cur.presets)) { cur.presets = cand.presets; changed = true; }
+      if (changed) bbSet(name, cur);
+      return changed;
+    }
+    return false;
+  }
+
+  /** 개별 키 재시도(nx-retry) 뒤에도 자동 저장을 다시 판단한다. */
+  function bbAfterKey(key) {
+    if (!key) return;
+    if (!/^(basic|stat|equip|ability|hyper)\|/.test(key)) return;
+    var name = key.slice(key.indexOf('|') + 1);
+    bbAutoSave(name);
+  }
+
+  // ───────────── Open API 조회 ─────────────
+  function nxEnsureBossCut(force) {
+    if (!nx.status.hasKey) return;
+    if (!nxEnsureCharListFirst(!!force, function () { scheduleEnsure('bosscut', function () { nxEnsureBossCut(false); }); })) return;
+    var name = nx.charName;
+    if (!name) return;
+    if (!nx.ocidCache[name]) {
+      nxEnsureOcid(name, function () {
+        scheduleEnsure('bosscut', function () { nxEnsureBossCut(false); });
+      });
+      return;
+    }
+    var ocid = nx.ocidCache[name];
+    var tasks = [
+      { key: 'basic|' + name, path: '/maplestory/v1/character/basic', params: { ocid: ocid } },
+      { key: 'stat|' + name, path: '/maplestory/v1/character/stat', params: { ocid: ocid } },
+      { key: 'equip|' + name, path: '/maplestory/v1/character/item-equipment', params: { ocid: ocid } },
+      { key: 'ability|' + name, path: '/maplestory/v1/character/ability', params: { ocid: ocid } },
+      { key: 'hyper|' + name, path: '/maplestory/v1/character/hyper-stat', params: { ocid: ocid } }
+    ];
+    // 새로 불러올 데이터가 없으면(캐시로 다시 그리는 것뿐) 자동 저장 판단을 건너뛴다
+    // — '기준 초기화' 뒤 캐시 화면을 다시 그렸다고 바로 다시 저장되지 않게.
+    var willFetch = false;
+    for (var ti = 0; ti < tasks.length; ti++) {
+      if (force || (nx.data[tasks[ti].key] == null && !nx.error[tasks[ti].key])) { willFetch = true; break; }
+    }
+    if (!willFetch) return;
+    nxChain('bosscut:' + name, tasks, !!force, function () {
+      var changed = bbAutoSave(name);
+      if (changed && ui.tab === 'sched' && ui.schedSub === 'bosscut') render();
+    });
+  }
+
+  // ───────────── 동작 ─────────────
+  function bbPinCurrent() {
+    var n = nx.charName;
+    var cur = bbSnapshot(n);
+    if (!cur) { showToast('지금 세팅 정보를 아직 불러오지 못했어요'); return; }
+    cur.source = 'manual';
+    cur.savedAt = Date.now();
+    bbSet(n, cur);
+    ui.bosscutBasis = 'best';
+    render();
+    showToast('이 세팅을 보스용 기준으로 고정했어요');
+  }
+
+  function bbResetBest() {
+    var n = nx.charName;
+    if (!bbGet(n)) return;
+    bbClear(n);
+    ui.bosscutBasis = 'current';
+    render();
+    showToast('보스용 기준을 초기화했어요');
+  }
+
+  function bbCopyScouterLink() {
+    var url = bbScouterUrl(nx.charName || '');
+    var ok = false;
+    try { ok = bridgeCall('copyText', [url]) === true; } catch (e) { ok = false; }
+    if (ok) {
+      showToast('환산주스탯 링크 복사됨 — 브라우저에 붙여넣어 보세요!');
+    } else {
+      ui.modal = { type: 'text', title: '환산주스탯 링크', message: '아래 주소를 길게 눌러 복사한 뒤 브라우저 주소창에 붙여넣어 주세요.', text: url };
+      renderModal();
+    }
+  }
+
+  // ───────────── 렌더 조각 ─────────────
+  function bbHintBadge(snap) {
+    if (!snap) return '';
+    if (snap.farming) {
+      return '<span class="bc-hint farm">🌾 사냥용 추정 (메획/아획 ' + fmt(Number(snap.lines) || 0) + '줄)</span>';
+    }
+    return '<span class="bc-hint boss">⚔️ 보스용</span>';
+  }
+
+  function bbBasisCardHtml(n, best, cur, useBest, basis) {
+    var html = '<section class="nx-card bc-basis-card" id="bcBasisCard">';
+    html += '  <div class="nx-head"><div class="nx-title">보스컷 기준</div><span class="nx-tag">캐릭터별 자동 저장</span></div>';
+    html += '  <div class="bc-seg" role="tablist" aria-label="보스컷 기준 선택">';
+
+    // 보스용 기준(저장됨)
+    html += '    <button class="bc-seg-btn' + (useBest ? ' active' : '') + '" data-action="bosscut-basis" data-basis="best" role="tab" aria-selected="' + useBest + '" id="bcBasisBest"' + (best ? '' : ' disabled') + '>';
+    html += '      <span class="bc-seg-lab">보스용 기준 <em>' + (best ? '(저장됨)' : '(없음)') + '</em></span>';
+    html += '      <b class="bc-seg-power">' + (best ? bbMan(best.power) : '—') + '</b>';
+    if (best) html += bbHintBadge(best);
+    html += '    </button>';
+
+    // 현재 장착
+    html += '    <button class="bc-seg-btn' + (!useBest ? ' active' : '') + '" data-action="bosscut-basis" data-basis="current" role="tab" aria-selected="' + (!useBest) + '" id="bcBasisCur"' + (cur ? '' : ' disabled') + '>';
+    html += '      <span class="bc-seg-lab">현재 장착</span>';
+    html += '      <b class="bc-seg-power">' + (cur ? bbMan(cur.power) : '—') + '</b>';
+    if (cur) html += bbHintBadge(cur);
+    html += '    </button>';
+    html += '  </div>';
+
+    if (basis) {
+      html += '  <div class="bc-basis-detail" id="bcBasisDetail">';
+      html += '    <div class="bc-detail-top">' + bbHintBadge(basis);
+      if (useBest && best) {
+        html += '<span class="bc-saved" id="bcSavedAt">저장 ' + esc(bbSavedLabel(best.savedAt)) + '</span>';
+      } else {
+        html += '<span class="bc-saved">지금 장착한 세팅</span>';
+      }
+      html += '    </div>';
+      html += '    <div class="bc-kv">';
+      html += '      <div><span>레벨</span><b>' + (basis.level ? 'Lv.' + fmt(basis.level) : '—') + '</b></div>';
+      html += '      <div><span>전투력</span><b>' + bbMan(basis.power) + '</b></div>';
+      html += '      <div><span>보공</span><b>' + bbPctText(basis.bossDamage) + '</b></div>';
+      html += '      <div><span>방무</span><b>' + bbPctText(basis.ignoreDef) + '</b></div>';
+      html += '    </div>';
+      if (useBest && cur && !bbSameCombat(cur, best)) {
+        html += '    <div class="bc-detail-note" id="bcCompareNote">지금 장착은 <b>' + bbMan(cur.power) + '</b>' + (cur.farming ? ' · 🌾 사냥용 추정' : '') + '. 보스컷 표는 저장된 <b>보스용 기준 ' + bbMan(best.power) + '</b>으로 계산해요.</div>';
+      }
+      if (!useBest && best && bbIsBetter(best, cur)) {
+        html += '    <div class="bc-detail-note" id="bcCompareNote">저장된 보스용 기준은 <b>' + bbMan(best.power) + '</b>이에요. 위에서 <b>보스용 기준</b>을 고르면 그 전투력으로 보스컷을 계산해요.</div>';
+      }
+      if (!nx.data['equip|' + n] && nx.error['equip|' + n]) {
+        html += '    <div class="bc-detail-note">장비 정보를 불러오지 못해 메획/아획 줄 수는 아직 확인하지 못했어요.</div>';
+      }
+      html += '    <div class="bc-actions">';
+      if (cur) html += '      <button class="btn soft sm" data-action="bosscut-pin" id="bcPinBtn">⚔️ 이 세팅을 보스용으로 고정</button>';
+      if (best) html += '      <button class="bc-reset-link" data-action="bosscut-reset" id="bcResetBtn">기준 초기화</button>';
+      html += '    </div>';
+      html += '  </div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
+  function bbPresetCardHtml(n) {
+    var equip = nx.data['equip|' + n];
+    var ability = nx.data['ability|' + n];
+    var hyper = nx.data['hyper|' + n];
+    function pnum(v) { var k = Number(v); return (k >= 1 && k <= 3) ? k : 0; }
+    var eq = equip ? pnum(equip.preset_no) : 0;
+    var ab = ability ? pnum(ability.preset_no) : 0;
+    var hy = hyper ? pnum(hyper.use_preset_no) : 0;
+
+    function slots(kind, active) {
+      var out = '<div class="bc-preset-dots">';
+      for (var i = 1; i <= 3; i++) {
+        var has = false;
+        if (kind === 'equip' && equip) has = Array.isArray(equip['item_equipment_preset_' + i]) && equip['item_equipment_preset_' + i].length > 0;
+        if (kind === 'ability' && ability) has = !!ability['ability_preset_' + i];
+        if (kind === 'hyper' && hyper) has = Array.isArray(hyper['hyper_stat_preset_' + i]) && hyper['hyper_stat_preset_' + i].length > 0;
+        out += '<i class="bc-ps' + (has ? ' has' : '') + (active === i ? ' cur' : '') + '">' + i + '</i>';
+      }
+      return out + '</div>';
+    }
+    function cell(label, active, kind) {
+      return '<div class="bc-preset-cell"><span class="bc-preset-lab">' + label + '</span>' +
+        '<b class="bc-preset-no">' + (active ? active + '<small>번</small>' : '—') + '</b>' + slots(kind, active) + '</div>';
+    }
+
+    var html = '<section class="nx-card bc-preset-card" id="bcPresetCard">';
+    html += '  <div class="nx-head"><div class="nx-title">프리셋 1 · 2 · 3</div><span class="nx-tag">지금 적용 중인 번호</span></div>';
+    html += '  <div class="bc-preset-grid">';
+    html += cell('장비', eq, 'equip');
+    html += cell('어빌리티', ab, 'ability');
+    html += cell('하이퍼스탯', hy, 'hyper');
+    html += '  </div>';
+    var note;
+    if (!eq || !ab || !hy) {
+      note = '프리셋 번호를 모두 불러오면 장비 · 어빌리티 · 하이퍼스탯이 같은 번호로 맞춰져 있는지 한눈에 보여요.';
+    } else if (eq === ab && ab === hy) {
+      note = '장비 · 어빌리티 · 하이퍼스탯 모두 <b>' + eq + '번</b> — 세 프리셋이 같은 번호로 맞춰져 있어요.';
+    } else {
+      note = '장비 ' + eq + '번 · 어빌리티 ' + ab + '번 · 하이퍼스탯 ' + hy + '번 — 번호가 달라요. 사냥용 / 보스용 프리셋이 섞여 있는지 확인해 보세요.';
+    }
+    html += '  <div class="bc-preset-note" id="bcPresetNote">' + note + '</div>';
+    html += '</section>';
+    return html;
+  }
+
+  function bbRefHeadHtml(n) {
+    var shown = bbScouterUrl(n).replace(/^https:\/\//, '');
+    var html = '<section class="nx-card bc-ref-head" id="bcRefHead">';
+    html += '  <div class="nx-head"><div class="nx-title">2026 보스 20분화 기준 · 참고용 최소컷</div></div>';
+    html += '  <p class="bc-ref-note">전투력과 환산 스탯으로 본 <b>참고용</b> 최소 컷이에요. 직업·코강·스킬 배율까지 반영한 정확한 내 컷은 <b>maplescouter.com</b> 시뮬레이션이 필요해요.</p>';
+    html += '  <button class="btn soft block sm bc-scouter-btn" data-action="bosscut-copy-link" id="bcScouterBtn">🔍 환산주스탯에서 정확히 보기</button>';
+    html += '  <div class="bc-copy-hint">누르면 <b>' + esc(shown) + '</b> 주소를 복사해요. 브라우저 주소창에 붙여넣어 주세요. (앱은 maplescouter.com 을 직접 열지 않아요)</div>';
+    html += '</section>';
+    return html;
+  }
+
+  function bbCutSectionAHtml(basis, basisKind) {
+    var bp = basis ? (Number(basis.power) || 0) : 0;
+    var html = '<section class="nx-card bc-cut-card" id="bcCutA">';
+    html += '  <div class="nx-head"><div class="nx-title">검밑솔 <span class="bc-title-sub">(전투력 기준 참고)</span></div>';
+    html += '<span class="nx-tag" id="bcCutATag">' + (bp ? (basisKind === 'best' ? '보스용 기준 ' : '현재 장착 ') + bbMan(bp) : '기준 없음') + '</span></div>';
+    html += '  <div class="bc-cut-list">';
+    BC_CUTS.forEach(function (c) {
+      var req = c.req * 10000;
+      var st = 'none', label = '—';
+      if (bp > 0) {
+        var ratio = bp / req;
+        if (ratio >= 1.25) { st = 'ready'; label = '여유'; }
+        else if (ratio >= 0.90) { st = 'try'; label = '도전'; }
+        else { st = 'short'; label = '부족'; }
+      }
+      html += '    <div class="bc-cut-row">';
+      html += '      <div class="bc-cut-main"><div class="bc-cut-name">' + esc(c.names) + '</div>' + (c.meta ? '<div class="bc-cut-meta">' + esc(c.meta) + '</div>' : '') + '</div>';
+      html += '      <div class="bc-cut-req">' + fmt(c.req) + '만</div>';
+      html += '      <span class="bc-st ' + st + '">' + label + '</span>';
+      html += '    </div>';
+    });
+    html += '  </div>';
+    html += '  <div class="bc-tnote">배지 기준 — <b>여유</b> 1.25배 이상 · <b>도전</b> 0.90배 이상 · <b>부족</b> 0.90배 미만</div>';
+    html += '</section>';
+    return html;
+  }
+
+  function bbCutSectionBHtml() {
+    var html = '<section class="nx-card bc-cut-card" id="bcCutB">';
+    html += '  <div class="nx-head"><div class="nx-title">그란디스 ~ 최상위 <span class="bc-title-sub">(HEXA 환산 기준 · 2026.10)</span></div><span class="nx-tag">HEXA 환산</span></div>';
+    html += '  <div class="bc-tbl">';
+    html += '    <div class="bc-tbl-head"><span>보스</span><span>솔플</span><span>3인 파티</span></div>';
+    BC_HEXA.forEach(function (r) {
+      html += '    <div class="bc-tbl-row">';
+      html += '      <div class="bc-tname">' + esc(r[0]) + '</div>';
+      html += '      <div class="bc-tval solo' + (r[1] ? '' : ' none') + '">' + (r[1] ? esc(r[1]) + '만' : '-') + '</div>';
+      html += '      <div class="bc-tval">' + esc(r[2]) + '만' + (r[3] ? '<small class="bc-2p">(' + esc(r[3]) + ')</small>' : '') + '</div>';
+      html += '    </div>';
+    });
+    html += '  </div>';
+    html += '  <div class="bc-tnote">HEXA 환산 스탯 기준(2026.10)이라 전투력 자동 비교는 검밑솔 표에만 적용돼요. <b>익스트림 스우</b> 3인 파티 컷은 <b>2인 기준</b>이에요.</div>';
+    html += '</section>';
+    return html;
+  }
+
+  // ───────────── 렌더: 보스컷 스펙 ─────────────
+  function renderBossCutTab() {
+    var n = nx.charName;
+    var html = '';
+    if (!nx.status.hasKey) {
+      html += apiGuideHtml('보스컷 스펙 · 보스용 세팅 자동감지');
+      html += nxPreviewHtml('보스컷 스펙', [
+        ['보스용 기준', '5,160만', '저장된 최고 전투력'],
+        ['현재 장착', '3,200만', '🌾 사냥용 추정'],
+        ['프리셋 1·2·3', '1번 · 1번 · 1번', '장비·어빌·하이퍼'],
+        ['환산주스탯', '링크 복사', 'maplescouter.com']
+      ]);
+      return html;
+    }
+    scheduleEnsure('bosscut', function () { nxEnsureBossCut(false); });
+
+    if (!nx.charList) {
+      if (nx.error['charlist']) return html + nxErrorBlock('', 'charlist');
+      return html + loadingCardHtml('캐릭터 목록을 불러오는 중이에요…');
+    }
+    if (!n || !nx.ocidCache[n]) {
+      var idKey = 'id|' + (n || '');
+      if (nx.error[idKey]) return html + nxErrorBlock('', idKey);
+      return html + loadingCardHtml("'" + (n || '캐릭터') + "' 캐릭터의 보스 스펙을 준비하는 중이에요…");
+    }
+    var K = { basic: 'basic|' + n, stat: 'stat|' + n, equip: 'equip|' + n, ability: 'ability|' + n, hyper: 'hyper|' + n };
+    var stat = nx.data[K.stat];
+    var equip = nx.data[K.equip];
+    if (!stat) {
+      if (nx.error[K.stat]) return html + nxErrorBlock('', K.stat);
+      return html + loadingCardHtml('보스 스펙을 불러오는 중이에요…');
+    }
+    if (!equip && !nx.error[K.equip]) {
+      return html + loadingCardHtml('보스 스펙을 불러오는 중이에요…');
+    }
+
+    var best = bbGet(n);
+    var cur = bbSnapshot(n);
+    var useBest = (ui.bosscutBasis !== 'current') && !!best;
+    var basis = useBest ? best : (cur || best);
+    var basisKind = useBest ? 'best' : (cur ? 'current' : 'best');
+
+    html += nxMetaRow('보스컷 스펙 · ' + n + ' · 넥슨 오픈API 기준');
+    html += bbBasisCardHtml(n, best, cur, useBest, basis);
+    html += bbPresetCardHtml(n);
+    html += bbRefHeadHtml(n);
+    html += bbCutSectionAHtml(basis, basisKind);
+    html += bbCutSectionBHtml();
+
+    ['equip', 'ability', 'hyper', 'basic'].forEach(function (k) {
+      if (nx.error[K[k]]) html += nxErrorBlock('', K[k]);
+    });
+    return html;
   }
 
   // ═════════════════════════════════════════════════════════
