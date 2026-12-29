@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFF9F2">
-<meta name="messalmuk-ui-version" content="2.2.1">
+<meta name="messalmuk-ui-version" content="2.2.2">
 <title>메쌀먹</title>
 <style>
   /* ══════════════════════════════════════════════════════════
@@ -1117,6 +1117,7 @@
   .scan-body { flex: 1; min-width: 0; }
   .scan-body b { display: block; font-size: 13px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scan-line { display: block; font-size: 11px; font-weight: 700; color: var(--quiet); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scan-line.wrap { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; word-break: keep-all; }
   .scan-stop { flex: none; height: 36px; padding: 0 13px; }
   .scan-bar { height: 9px; border-radius: 999px; background: var(--fill); overflow: hidden; }
   .scan-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F2AE86, #E8875F); transition: width 0.25s ease; min-width: 6px; }
@@ -1297,6 +1298,51 @@
   .bc-2p { font-size: 8.5px; font-weight: 800; color: var(--amber); margin-left: 2px; letter-spacing: -0.02em; }
   .bc-tnote { margin: 9px 0 0; font-size: 10px; font-weight: 700; color: var(--faint); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
   .bc-tnote b { font-weight: 800; color: var(--quiet); }
+
+  /* ══════════════════════════════════════════════════════════
+     메쌀먹 v2.2.2 · 그란디스 여유·도전·부족 배지 (내 헥사환산 입력 · 솔플|3인 파티)
+     ══════════════════════════════════════════════════════════ */
+  .bc-hx-box { margin-top: 10px; padding: 10px 11px 11px; border-radius: 17px; background: var(--ground-2); border: 1px solid var(--line); }
+  .bc-hx-lab { display: block; font-size: 10.5px; font-weight: 800; color: var(--quiet); letter-spacing: -0.01em; }
+  .bc-hx-row { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+  .bc-hx-input {
+    flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 13px;
+    border: 1.5px solid var(--line-2); background: #fff;
+    font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.01em;
+    outline: none; font-variant-numeric: tabular-nums;
+  }
+  .bc-hx-input::placeholder { font-size: 12.5px; font-weight: 700; color: var(--faint); letter-spacing: -0.02em; }
+  .bc-hx-input:focus { border-color: var(--key); box-shadow: 0 0 0 3px rgba(196, 101, 63, 0.12); }
+  .bc-hx-apply { flex: none; height: 40px; margin-top: 0; padding: 0 15px; border-radius: 13px; font-weight: 800; }
+  .bc-hx-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 7px; }
+  .bc-hx-on {
+    display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px;
+    background: var(--key-soft); border: 1px solid var(--key-line); color: var(--key-deep);
+    font-size: 10.5px; font-weight: 800; white-space: nowrap;
+  }
+  .bc-hx-on b { font-weight: 800; color: #5E2A17; }
+  .bc-hx-clear { flex: none; padding: 4px 3px; font-size: 10.5px; font-weight: 800; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .bc-hx-prompt { font-size: 10.5px; font-weight: 700; color: var(--faint); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-hx-live { margin-top: 5px; font-size: 10.5px; font-weight: 800; color: var(--quiet); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+  .bc-hx-live:empty { display: none; }
+  .bc-hx-live.ok { color: var(--green); }
+  .bc-hx-live.bad { color: var(--red); }
+  .bc-hx-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 9px; }
+  .bc-hx-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fill-2); border: 1px solid var(--line); }
+  .bc-hx-segbtn { height: 30px; padding: 0 14px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: var(--quiet); letter-spacing: -0.01em; white-space: nowrap; }
+  .bc-hx-segbtn.active { background: #fff; color: var(--key-deep); box-shadow: 0 2px 6px rgba(140, 100, 70, 0.16); }
+  .bc-hx-link { margin-left: auto; padding: 6px 2px; font-size: 10.5px; font-weight: 800; color: var(--key-deep); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+  /* 표 — 배지가 있으면 활성 기준 칸(솔플 / 3인 파티)의 숫자 옆에 배지가 붙는다 */
+  .bc-tbl-head .on { color: var(--key-deep); }
+  .bc-tbl.has-badge.mode-solo .bc-tbl-head, .bc-tbl.has-badge.mode-solo .bc-tbl-row { grid-template-columns: minmax(0, 1fr) 86px 58px; }
+  .bc-tbl.has-badge.mode-party .bc-tbl-head, .bc-tbl.has-badge.mode-party .bc-tbl-row { grid-template-columns: minmax(0, 1fr) 44px 106px; }
+  .bc-tbl.has-badge .bc-tbl-row { padding: 6px 0; }
+  .bc-tcell { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .bc-tval.on { color: var(--key-deep); }
+  .bc-tval.off { color: var(--quiet); opacity: 0.78; font-weight: 700; }
+  .bc-tval.none.on, .bc-tval.none.off { color: var(--faint); opacity: 1; font-weight: 700; }
+  .bc-2p.on { color: var(--amber); opacity: 1; }
 </style>
 </head>
 <body>
@@ -4664,7 +4710,13 @@
       fetched: Number(p.fetched) || 0,
       pages: Number(p.pages) || 0,
       matched: Number(p.matched) || 0,
-      oldestDate: p.oldestDate ? String(p.oldestDate) : ''
+      oldestDate: p.oldestDate ? String(p.oldestDate) : '',
+      // v2.3 — 날짜별 전체조회 엔진의 날짜 진행 (없으면 0 → 예전 표시로 폴백)
+      completedDays: Number(p.completedDays) || 0,
+      totalDays: Number(p.totalDays) || 0,
+      currentDay: p.currentDay ? String(p.currentDay) : '',
+      cachedDays: Number(p.cachedDays) || 0,
+      percent: Number(p.percent) || 0
     };
     render();
   };
@@ -4773,23 +4825,40 @@
 
   function scanCardHtml(st, def, scope) {
     var p = st.progress || { fetched: 0, pages: 0, matched: 0, oldestDate: '' };
+    var totalDays = Number(p.totalDays) || 0;
+    var completedDays = Number(p.completedDays) || 0;
+    var matchedN = Number(p.matched) || 0;
     var pct = 6;
-    if (p.oldestDate && st.period) {
-      var s = oddsDateMs(st.period.start), e = oddsDateMs(st.period.end), o = oddsDateMs(p.oldestDate);
-      var span = Math.max(1, e - s);
-      var done = Math.min(1, Math.max(0, (e - o) / span));
-      pct = Math.round(6 + done * 94);
+    var line;
+    var subLine;
+    if (totalDays > 0) {
+      // v2.3 — 날짜별 전체조회: 날짜 진행 (12/363일 · 현재 2026.12.17 · 누적 158건) + completedDays/totalDays 막대
+      pct = Math.min(100, Math.max(0, Math.round(completedDays * 100 / totalDays)));
+      line = '날짜 진행 (' + fmt(completedDays) + '/' + fmt(totalDays) + '일';
+      if (p.currentDay) line += ' · 현재 ' + String(p.currentDay).replace(/-/g, '.');
+      line += ' · 누적 ' + fmt(matchedN) + '건)';
+      subLine = esc(def.label) + ' · ' + (matchedN ? '기간 안 ' + fmt(matchedN) + '건' : '기다려 주세요…') +
+        ' · 하루씩 1,000건 이어서 불러와요' +
+        (Number(p.cachedDays) ? ' · 캐시 ' + fmt(Number(p.cachedDays)) + '일' : '');
+    } else {
+      if (p.oldestDate && st.period) {
+        var s = oddsDateMs(st.period.start), e = oddsDateMs(st.period.end), o = oddsDateMs(p.oldestDate);
+        var span = Math.max(1, e - s);
+        var done = Math.min(1, Math.max(0, (e - o) / span));
+        pct = Math.round(6 + done * 94);
+      }
+      line = fmt(p.fetched) + '건 확인' + (p.pages ? ' · ' + p.pages + '페이지' : '');
+      if (p.oldestDate) line += ' · 현재 ' + p.oldestDate.replace(/-/g, '.');
+      subLine = esc(def.label) + ' · ' + (p.matched ? '기간 안 ' + fmt(p.matched) + '건' : '기다려 주세요…') + ' · 요청마다 1,000건씩 이어서 불러와요';
     }
-    var line = fmt(p.fetched) + '건 확인' + (p.pages ? ' · ' + p.pages + '페이지' : '');
-    if (p.oldestDate) line += ' · 현재 ' + p.oldestDate.replace(/-/g, '.');
     var html = '<div class="nx-card scan-card">';
     html += '  <div class="scan-top">';
     html += '    <span class="spin" aria-hidden="true"></span>';
-    html += '    <div class="scan-body"><b>' + esc(scope) + ' 불러오는 중…</b><span class="scan-line">' + esc(line) + '</span></div>';
+    html += '    <div class="scan-body"><b>' + esc(scope) + ' 불러오는 중…</b><span class="scan-line' + (totalDays > 0 ? ' wrap' : '') + '">' + esc(line) + '</span></div>';
     html += st.cancelling ? '    <button class="btn ghost sm scan-stop" disabled>중지 중…</button>\n' : '    <button class="btn ghost sm scan-stop" data-action="odds-stop">중지</button>\n';
     html += '  </div>';
     html += '  <div class="scan-bar"><span style="width:' + pct + '%"></span></div>';
-    html += '  <div class="scan-sub">' + esc(def.label) + ' · ' + (p.matched ? '기간 안 ' + fmt(p.matched) + '건' : '기다려 주세요…') + ' · 요청마다 1,000건씩 이어서 불러와요</div>';
+    html += '  <div class="scan-sub">' + subLine + '</div>';
     html += '</div>';
     return html;
   }
@@ -5763,7 +5832,7 @@
   //    SHA-256 이 맞는 index.html 만 filesDir/ui 에 설치한다.
   //  - 화면은 상태만 읽고(배너 · 설정 카드) 1탭으로 적용/복원을 요청한다.
   // ═════════════════════════════════════════════════════════
-  var UI_VERSION_FALLBACK = '2.2.1';
+  var UI_VERSION_FALLBACK = '2.2.2';
 
   function uiVersionFromMeta() {
     try {
@@ -5931,6 +6000,8 @@
 
   // ═════════════════════════════════════════════════════════
   //  v2.2.1 · 보스컷 스펙 (보스용 세팅 자동감지 · 2026 최소컷 참고표)
+  //  v2.2.2 · 그란디스 ~ 최상위 표에 캐릭터별 '내 헥사환산' 입력 +
+  //           솔플 | 3인 파티 토글 → 행마다 여유·도전·부족 배지(검밑솔 표와 같은 기준)
   //  - 보스·일퀘 탭의 '보스컷 스펙' 서브탭에서 보여 준다.
   //  - 캐릭터별 '보스용 기준' 스냅샷(전투력 ↑, 동률이면 보공 ↑)을
   //    localStorage 에 자동 저장해, 사냥용 세팅을 껴도 보스컷 표가
@@ -5942,6 +6013,11 @@
   var BC_STORE_KEY = 'messalmuk_bossBest_v1';
   var bcLsOk = null;     // localStorage 사용 가능 여부(최초 접근 때 판정)
   var bcMemStore = null; // localStorage 를 못 쓰는 환경에서만 쓰는 메모리 폴백
+
+  // v2.2.2 — 캐릭터별 '내 헥사환산'(만 단위 숫자) 저장소
+  var BC_HEXA_KEY = 'messalmuk_hexaStat_v1';
+  var bcHexaMem = null;  // localStorage 를 못 쓸 때만 쓰는 메모리 폴백
+  ui.bosscutHexaMode = 'solo'; // v2.2.2: solo(솔플 컷 기준) | party(3인 파티 컷 기준)
 
   // 검밑솔 — 전투력 기준 참고 최소컷 (단위: 만)
   var BC_CUTS = [
@@ -6031,6 +6107,110 @@
   function bbClear(name) {
     var all = bbLoadAll();
     if (all[name]) { delete all[name]; bbSaveAll(all); }
+  }
+
+  // ───────────── v2.2.2 · 내 헥사환산 저장 · 파싱 · 판정 ─────────────
+  function bhLoadAll() {
+    if (bcLsOk === false) return bcHexaMem ? JSON.parse(JSON.stringify(bcHexaMem)) : {};
+    try {
+      var raw = window.localStorage.getItem(BC_HEXA_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function bhSaveAll(map) {
+    if (bcLsOk === false) { bcHexaMem = JSON.parse(JSON.stringify(map || {})); return true; }
+    try {
+      window.localStorage.setItem(BC_HEXA_KEY, JSON.stringify(map || {}));
+      if (bcLsOk === null) bcLsOk = true;
+      return true;
+    } catch (e) { bcLsOk = false; bcHexaMem = JSON.parse(JSON.stringify(map || {})); return true; }
+  }
+  /** 캐릭터의 저장된 헥사환산(만 단위). 없으면 0. */
+  function bhGet(name) {
+    if (!name) return 0;
+    var v = Number(bhLoadAll()[name]);
+    return (isFinite(v) && v > 0) ? v : 0;
+  }
+  function bhSet(name, man) {
+    if (!name) return;
+    var all = bhLoadAll();
+    if (man > 0) all[name] = man; else delete all[name];
+    bhSaveAll(all);
+  }
+  /**
+   * 입력 파싱 — '3.4' · '3.4만' · '33740' 모두 만 단위 숫자로.
+   * 100 이상이면 전체 헥환값으로 보고 1만으로 나눈다(33740 → 3.374만).
+   */
+  function bhParse(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return { ok: false, empty: true, man: 0 };
+    s = s.replace(/,/g, '').replace(/\s+/g, '');
+    if (/만$/.test(s)) s = s.slice(0, -1);
+    if (!/^\d+(\.\d+)?$/.test(s)) return { ok: false, empty: false, man: 0 };
+    var v = parseFloat(s);
+    if (!isFinite(v) || v <= 0) return { ok: false, empty: false, man: 0 };
+    var man = (v >= 100) ? (v / 10000) : v;
+    man = Math.round(man * 1000) / 1000;
+    if (!(man > 0) || man > 1000) return { ok: false, empty: false, man: 0 };
+    return { ok: true, empty: false, man: man };
+  }
+  /** 3.4 → '3.4만' · 3.374 → '3.374만' · 12 → '12만' */
+  function bhFmt(man) {
+    if (!(man > 0)) return '';
+    var n = Math.round(man * 1000) / 1000;
+    if (Math.floor(n) === n) return fmt(n) + '만';
+    return n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + '만';
+  }
+  /** 검밑솔 표와 같은 기준 — 여유 ≥1.25배 · 도전 ≥0.90배 · 부족 <0.90배 (솔플 컷이 없으면 '솔플 불가'). */
+  function bhJudge(hexa, cutText) {
+    if (!(hexa > 0)) return null;
+    var cut = parseFloat(cutText);
+    if (!cutText || !(cut > 0)) return { st: 'none', label: '솔플 불가' };
+    var ratio = hexa / cut;
+    if (ratio >= 1.25) return { st: 'ready', label: '여유' };
+    if (ratio >= 0.90) return { st: 'try', label: '도전' };
+    return { st: 'short', label: '부족' };
+  }
+  /** 입력 칸의 값을 저장하고 다시 그린다. */
+  function bhApplyFromUi() {
+    var el = document.getElementById('bcHexaInput');
+    if (!el) return;
+    var p = bhParse(el.value);
+    var n = nx.charName || '';
+    if (p.empty) {
+      if (n && bhGet(n)) { bhSet(n, 0); render(); showToast('내 헥사환산을 지웠어요'); }
+      return;
+    }
+    if (!p.ok) { showToast('헥사환산 숫자를 읽지 못했어요 — 예) 3.4 또는 33740'); return; }
+    if (!n) return;
+    var cur = bhGet(n);
+    if (cur === p.man) { render(); return; }
+    bhSet(n, p.man);
+    render();
+    showToast('내 헥사환산 ' + bhFmt(p.man) + ' 적용했어요');
+  }
+  function bhClearFromUi() {
+    var n = nx.charName || '';
+    if (n) bhSet(n, 0);
+    render();
+    showToast('내 헥사환산을 지웠어요');
+  }
+  function bhSetMode(m) {
+    var nxt = (m === 'party') ? 'party' : 'solo';
+    if (ui.bosscutHexaMode === nxt) return;
+    ui.bosscutHexaMode = nxt;
+    render();
+  }
+  /** 입력 중 미리보기 — 다시 그리지 않고 안내 줄만 바꾼다. */
+  function bhUpdateLive() {
+    var el = document.getElementById('bcHexaInput');
+    var live = document.getElementById('bcHexaLive');
+    if (!el || !live) return;
+    var p = bhParse(el.value);
+    if (p.empty) { live.textContent = ''; live.className = 'bc-hx-live'; return; }
+    if (p.ok) { live.textContent = '→ ' + bhFmt(p.man) + '으로 적용'; live.className = 'bc-hx-live ok'; }
+    else { live.textContent = '숫자를 읽지 못했어요 — 예) 3.4 또는 33740'; live.className = 'bc-hx-live bad'; }
   }
 
   // ───────────── 스냅샷 계산 ─────────────
@@ -6434,19 +6614,63 @@
   }
 
   function bbCutSectionBHtml() {
+    var n = nx.charName || '';
+    var hexa = bhGet(n);
+    var badge = hexa > 0;
+    var mode = ui.bosscutHexaMode === 'party' ? 'party' : 'solo';
+    var isSolo = mode === 'solo';
     var html = '<section class="nx-card bc-cut-card" id="bcCutB">';
     html += '  <div class="nx-head"><div class="nx-title">그란디스 ~ 최상위 <span class="bc-title-sub">(HEXA 환산 기준 · 2026.10)</span></div><span class="nx-tag">HEXA 환산</span></div>';
-    html += '  <div class="bc-tbl">';
-    html += '    <div class="bc-tbl-head"><span>보스</span><span>솔플</span><span>3인 파티</span></div>';
+
+    // v2.2.2 — 캐릭터별 내 헥사환산 입력 + 솔플 | 3인 파티 토글
+    html += '  <div class="bc-hx-box" id="bcHexaBox">';
+    html += '    <label class="bc-hx-lab" for="bcHexaInput">내 헥사환산</label>';
+    html += '    <div class="bc-hx-row">';
+    html += '      <input class="bc-hx-input" id="bcHexaInput" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 3.4 또는 33740" value="' + esc(badge ? String(hexa) : '') + '" aria-label="내 헥사환산 — 만 단위(예: 3.4) 또는 전체 숫자(예: 33740)">';
+    html += '      <button class="btn soft sm bc-hx-apply" data-action="bosscut-hexa-apply" id="bcHexaApply">적용</button>';
+    html += '    </div>';
+    html += '    <div class="bc-hx-status" id="bcHexaStatus">';
+    if (badge) {
+      html += '      <span class="bc-hx-on" id="bcHexaOn">적용 중: <b>' + esc(bhFmt(hexa)) + '</b></span>';
+      html += '      <button class="bc-hx-clear" data-action="bosscut-hexa-clear" id="bcHexaClear">지우기</button>';
+    } else {
+      html += '      <span class="bc-hx-prompt" id="bcHexaPrompt">위 칸에 내 헥환(예: 3.4)을 입력하면 여유·도전·부족 배지가 자동으로 떠요</span>';
+    }
+    html += '    </div>';
+    html += '    <div class="bc-hx-live" id="bcHexaLive"></div>';
+    html += '    <div class="bc-hx-ctl">';
+    html += '      <div class="bc-hx-seg" role="tablist" aria-label="배지 기준 선택">';
+    html += '        <button class="bc-hx-segbtn' + (isSolo ? ' active' : '') + '" data-action="bosscut-hexa-mode" data-mode="solo" role="tab" aria-selected="' + isSolo + '" id="bcHexaModeSolo">솔플</button>';
+    html += '        <button class="bc-hx-segbtn' + (!isSolo ? ' active' : '') + '" data-action="bosscut-hexa-mode" data-mode="party" role="tab" aria-selected="' + (!isSolo) + '" id="bcHexaModeParty">3인 파티</button>';
+    html += '      </div>';
+    html += '      <button class="bc-hx-link" data-action="bosscut-copy-link" id="bcHexaScouterBtn">🔍 환산주스탯 링크 복사</button>';
+    html += '    </div>';
+    html += '  </div>';
+
+    html += '  <div class="bc-tbl' + (badge ? ' has-badge' : '') + ' mode-' + mode + '" id="bcHexaTbl">';
+    html += '    <div class="bc-tbl-head"><span>보스</span><span class="bc-th-solo' + (isSolo ? ' on' : '') + '">솔플</span><span class="bc-th-party' + (!isSolo ? ' on' : '') + '">3인 파티</span></div>';
     BC_HEXA.forEach(function (r) {
+      var soloCut = r[1] || '';
+      var partyCut = r[2];
+      var tag = r[3] || '';
+      var j = badge ? bhJudge(hexa, isSolo ? soloCut : partyCut) : null;
       html += '    <div class="bc-tbl-row">';
       html += '      <div class="bc-tname">' + esc(r[0]) + '</div>';
-      html += '      <div class="bc-tval solo' + (r[1] ? '' : ' none') + '">' + (r[1] ? esc(r[1]) + '만' : '-') + '</div>';
-      html += '      <div class="bc-tval">' + esc(r[2]) + '만' + (r[3] ? '<small class="bc-2p">(' + esc(r[3]) + ')</small>' : '') + '</div>';
+      html += '      <div class="bc-tcell c-solo">';
+      html += '        <span class="bc-tval solo' + (soloCut ? '' : ' none') + (isSolo ? ' on' : ' off') + '">' + (soloCut ? esc(soloCut) + '만' : '-') + '</span>';
+      if (j && isSolo) html += '<span class="bc-st ' + j.st + '">' + j.label + '</span>';
+      html += '      </div>';
+      html += '      <div class="bc-tcell c-party">';
+      html += '        <span class="bc-tval' + (isSolo ? ' off' : ' on') + '">' + esc(partyCut) + '만' + (tag ? '<small class="bc-2p' + (!isSolo ? ' on' : '') + '">(' + esc(tag) + ')</small>' : '') + '</span>';
+      if (j && !isSolo) html += '<span class="bc-st ' + j.st + '">' + j.label + '</span>';
+      html += '      </div>';
       html += '    </div>';
     });
     html += '  </div>';
     html += '  <div class="bc-tnote">HEXA 환산 스탯 기준(2026.10)이라 전투력 자동 비교는 검밑솔 표에만 적용돼요. <b>익스트림 스우</b> 3인 파티 컷은 <b>2인 기준</b>이에요.</div>';
+    if (badge) {
+      html += '  <div class="bc-tnote" id="bcHexaNote">내 헥사환산 <b>' + esc(bhFmt(hexa)) + '</b>을 <b>' + (isSolo ? '솔플' : '3인 파티') + '</b> 컷과 비교했어요 · 배지 기준 — <b>여유</b> 1.25배 이상 · <b>도전</b> 0.90배 이상 · <b>부족</b> 0.90배 미만</div>';
+    }
     html += '</section>';
     return html;
   }
@@ -6505,6 +6729,25 @@
     });
     return html;
   }
+
+  // ───────────── v2.2.2 · 이벤트 (내 헥사환산 입력 · 토글) ─────────────
+  //  기존 data-action 위임(ledger.js → handleV2Click)은 모르는 행동이면 false 로 끝나므로,
+  //  이 조각의 새 행동은 여기서 직접 받는다.
+  document.addEventListener('click', function (e) {
+    var el = (e.target && e.target.closest) ? e.target.closest('[data-action]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-action');
+    if (act === 'bosscut-hexa-mode') { bhSetMode(el.getAttribute('data-mode')); return; }
+    if (act === 'bosscut-hexa-apply') { bhApplyFromUi(); return; }
+    if (act === 'bosscut-hexa-clear') { bhClearFromUi(); return; }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'bcHexaInput') bhUpdateLive();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    if (e.target && e.target.id === 'bcHexaInput') { e.preventDefault(); bhApplyFromUi(); }
+  });
 
   // ═════════════════════════════════════════════════════════
   //  시작
