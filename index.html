@@ -2515,8 +2515,10 @@
       </div>
 
       <div class="tax-pills" id="oneTapPresets" style="margin-bottom:12px;">
+        <button type="button" class="tax-pill" data-ptype="night_overtime" data-phrs="0.5" title="야간연장 30분(0.5h) 추가">⚡ 야간연장 30분</button>
         <button type="button" class="tax-pill" data-ptype="night_overtime" data-phrs="1">⚡ 야간연장 1h</button>
         <button type="button" class="tax-pill" data-ptype="night_overtime" data-phrs="2">⚡ 야간연장 2h</button>
+        <button type="button" class="tax-pill" data-ptype="overtime" data-phrs="0.5" title="연장 30분(0.5h) 추가">⚡ 연장 30분</button>
         <button type="button" class="tax-pill" data-ptype="overtime" data-phrs="1">⚡ 연장 1h</button>
         <button type="button" class="tax-pill" data-ptype="holiday" data-phrs="4">⚡ 특근 4h</button>
         <button type="button" class="tax-pill" data-ptype="holiday" data-phrs="8">⚡ 특근 8h</button>
@@ -2566,7 +2568,7 @@
         </div>
         <div class="field">
           <label for="workHours">시간 (h)</label>
-          <input id="workHours" class="mono" type="number" step="any" min="0.01" max="24" value="2" />
+          <input id="workHours" class="mono" type="number" inputmode="decimal" step="0.5" min="0.5" max="24" value="2" />
         </div>
       </div>
 
@@ -2918,6 +2920,11 @@
       <section class="card settings-patch">
         <h2 class="card-title">📋 패치노트 <small>최신 업데이트 내역</small></h2>
         <div style="font-size:12.5px; line-height:1.65; color:var(--ink-muted); display:grid; gap:10px;">
+          <div class="patch-item">
+            <strong style="color:var(--ink);">v3.16 (2026-12-29)</strong><br/>
+            • ⚡ 연장 30분 · 야간연장 30분 원탭 추가 — 0.5h(30분) 연장을 버튼 한 번으로 기록
+            • ⏱️ 시간 입력 0.5h(30분) 단위 스텝으로 조정
+          </div>
           <div class="patch-item">
             <strong style="color:var(--ink);">v3.15 (2026-12-27)</strong><br/>
             • 🍑 달력·기록·도구 탭까지 말랑 파스텔 벤토 통일 — 달력 근무 배지(연장=세이지·야간=버터·특근=라벤더), 선택한 날짜 요약 카드
